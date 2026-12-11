@@ -68,6 +68,18 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // Interaktiv mashqlar (Platforma 26 manbasidagi mustaqil HTML) — alohida, izolyatsiyalangan
+        // muhitda ishlaydi: platforma cookie/API'siga kira olmaydi, tashqi tarmoqqa so'rov yubora olmaydi.
+        source: '/interaktiv/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "sandbox allow-scripts allow-modals allow-popups; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'",
+          },
+        ],
+      },
     ];
   },
 };

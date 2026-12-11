@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 
 import { getRoleHomePath } from '@/shared/lib/role-path';
 import { useAuthStore } from '@/shared/stores/auth-store';
+import { previewGroupId } from '@/shared/lib/preview';
 import { authApi } from '../api/auth-api';
 
 const ME_KEY = ['auth', 'me'] as const;
@@ -77,6 +78,11 @@ export function useLogout() {
   const clear = useAuthStore((s) => s.clear);
 
   return useCallback(async () => {
+    // Talaba ko'rinishida (iframe) ustozning sessiyasi yopilmaydi — ko'rish rejimidan chiqamiz.
+    if (previewGroupId()) {
+      window.top!.location.href = '/';
+      return;
+    }
     // 1) Backend'ni chaqirib refresh_token cookie'ni tozalash. Bu await bo'lishi shart —
     //    aks holda brauzer navigatsiya boshlashi bilanoq so'rov bekor qilinadi va cookie
     //    saqlanib qoladi (natijada middleware /login ga o'tishga ruxsat bermaydi).

@@ -1,0 +1,28 @@
+1
+00:00:03,200 --> 00:00:08,000
+«Topshiriqlar» bo'limida kerakli topshiriq yonidagi «Topshirish» ni bosing.
+
+2
+00:00:08,000 --> 00:00:11,399
+Javob yozing (kerak bo'lsa fayl biriktiring) va «Topshirish» ni bosing.
+
+3
+00:00:11,399 --> 00:00:14,999
+Holat «Topshirilgan» bo'ldi. Javobni muddatgacha yangilash mumkin.
+
+4
+00:00:14,999 --> 00:00:18,599
+Taymerli topshiriqda avval «Boshlash» ni bosing — teskari hisob boshlanadi.
+
+5
+00:00:18,599 --> 00:00:23,399
+Taymer ketmoqda — vaqt tugaguncha javob bering.
+
+6
+00:00:23,399 --> 00:00:26,799
+Javobni kiriting va yuboring.
+
+7
+00:00:26,799 --> 00:00:30,199
+Ikkala topshiriq topshirildi.
+

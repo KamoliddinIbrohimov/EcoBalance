@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
+import { requestContext } from './common/preview';
 import { loadEnv } from './config/env';
 
 /** HTTP ilovani sozlaydi — main va e2e testlar bir xil konfiguratsiyadan foydalanadi. */
@@ -17,6 +18,7 @@ export function configureApp(app: NestExpressApplication) {
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { extended: true, limit: '1mb' });
   app.use(cookieParser());
+  app.use(requestContext);
   // CSP, X-Frame va nosniff'ni Caddy qo'yadi.
   app.use(
     helmet({

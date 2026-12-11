@@ -9,7 +9,7 @@ import { Roles } from '../auth/actor';
  * formasida tanlash uchun daraxt kerak (CRUD sahifasi web'da yopilgan).
  */
 @Controller('organizations')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class OrganizationsController {
   constructor(private readonly prisma: PrismaService) {}
 

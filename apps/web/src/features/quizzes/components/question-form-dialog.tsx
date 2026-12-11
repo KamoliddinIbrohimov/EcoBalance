@@ -38,6 +38,10 @@ interface QuestionFormDialogProps {
   onOpenChange: (open: boolean) => void;
   quizId: string;
   question?: QuizQuestionAdminDto | null;
+  /** Likert (1–5) savol turini tanlashga ruxsat — faqat Ekologik monitoring so'rovnomalari uchun. */
+  allowLikert?: boolean;
+  /** Savol saqlangandan keyin (masalan, mavzu testini avtomatik nashr etish uchun). */
+  onSaved?: () => void | Promise<void>;
 }
 
 const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -46,7 +50,14 @@ function makeBlankOption(idx: number): QuizOption {
   return { key: KEYS[idx] ?? `OPT${idx + 1}`, textUz: '', isCorrect: idx === 0 };
 }
 
-export function QuestionFormDialog({ open, onOpenChange, quizId, question }: QuestionFormDialogProps) {
+export function QuestionFormDialog({
+  open,
+  onOpenChange,
+  quizId,
+  question,
+  allowLikert = false,
+  onSaved,
+}: QuestionFormDialogProps) {
   const isEdit = !!question;
   const add = useAddQuestion(quizId);
   const update = useUpdateQuestion(quizId);
@@ -83,13 +94,21 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
 
   function addOption() {
     if (options.length >= 6) return;
-    setOptions((prev) => [...prev, makeBlankOption(prev.length)]);
+    setOptions((prev) => {
+      // Harf avtomatik: bo'sh turgan birinchi harf (mavjud savolning harflari o'zgarmaydi —
+      // eski javoblar shu harflar bilan saqlangan).
+      const used = new Set(prev.map((o) => o.key));
+      const key = KEYS.find((k) => !used.has(k)) ?? `OPT${prev.length + 1}`;
+      return [...prev, { key, textUz: '', isCorrect: false }];
+    });
   }
 
   function removeOption(idx: number) {
     if (options.length <= 2) return;
     setOptions((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
+      let next = prev.filter((_, i) => i !== idx);
+      // Yangi savolda harflar qayta tartiblanadi (A, B, C…).
+      if (!isEdit) next = next.map((o, i) => ({ ...o, key: KEYS[i] ?? `OPT${i + 1}` }));
       // Ensure at least one option is correct.
       if (!next.some((o) => o.isCorrect) && next[0]) next[0] = { ...next[0], isCorrect: true };
       return next;
@@ -132,6 +151,7 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
       } else {
         await add.mutateAsync(payload);
       }
+      await onSaved?.();
       onOpenChange(false);
     } catch (err) {
       const apiError = err as ApiError;
@@ -149,6 +169,7 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
         </DialogHeader>
 
         <div className="space-y-4">
+          {allowLikert ? (
           <div className="space-y-1.5">
             <Label>Savol turi</Label>
             <Select
@@ -173,6 +194,7 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
               </p>
             ) : null}
           </div>
+          ) : null}
 
           <div className="space-y-1.5">
             <Label htmlFor="textUz">Savol matni</Label>
@@ -182,14 +204,14 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
               value={textUz}
               onChange={(e) => setTextUz(e.target.value)}
               className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
-              placeholder="Masalan: Didaktik talab nimani ifodalaydi?"
+              placeholder="Masalan: Ekologiya nimani o‘rganadi?"
             />
           </div>
 
           {type === 'SINGLE_CHOICE' ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Variantlar (bitta to'g'ri)</Label>
+                <Label>Javob variantlari — to‘g‘risini belgilang</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addOption} disabled={options.length >= 6}>
                   <Plus className="h-4 w-4" />
                   Variant qo'shish
@@ -206,26 +228,31 @@ export function QuestionFormDialog({ open, onOpenChange, quizId, question }: Que
                         : 'border-border/60 bg-card',
                     )}
                   >
-                    <input
-                      type="radio"
-                      name="correct"
-                      checked={opt.isCorrect}
-                      onChange={() => markCorrect(idx)}
-                      className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
-                      title="To'g'ri javob"
-                    />
-                    <Input
-                      value={opt.key}
-                      onChange={(e) => updateOption(idx, { key: e.target.value.toUpperCase().slice(0, 2) })}
-                      className="w-14 text-center font-semibold uppercase"
-                      maxLength={2}
-                    />
+                    <span className="w-6 shrink-0 text-center text-sm font-semibold text-muted-foreground">
+                      {opt.key})
+                    </span>
                     <Input
                       value={opt.textUz}
                       onChange={(e) => updateOption(idx, { textUz: e.target.value })}
                       placeholder="Variant matni"
                       className="flex-1"
+                      aria-label={`${opt.key} variant`}
                     />
+                    <label
+                      className={cn(
+                        'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium',
+                        opt.isCorrect ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="correct"
+                        checked={opt.isCorrect}
+                        onChange={() => markCorrect(idx)}
+                        className="h-4 w-4 cursor-pointer accent-primary"
+                      />
+                      To‘g‘ri
+                    </label>
                     <Button
                       type="button"
                       variant="ghost"

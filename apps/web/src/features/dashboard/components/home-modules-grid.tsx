@@ -25,7 +25,7 @@ type ModuleKey =
   | 'chatbot'
   | 'teacherPanel'
   | 'studentPanel'
-  | 'courses'
+  | 'lessons'
   | 'myStats';
 
 interface ModuleItem {
@@ -35,35 +35,25 @@ interface ModuleItem {
 }
 
 // Rol bo'yicha modullar — haqiqiy sidebar route'lariga mos (sidebar-nav.tsx).
-const SUPER_ADMIN_MODULES: ModuleItem[] = [
+const TEACHER_MODULES: ModuleItem[] = [
   { key: 'users', href: '/users', icon: Users },
   { key: 'groups', href: '/groups', icon: UsersRound },
   { key: 'assignments', href: '/assignments', icon: ClipboardList },
   { key: 'quizzes', href: '/monitoring/tests', icon: FlaskConical },
   { key: 'stats', href: '/stats', icon: ChartColumn },
-  { key: 'chatbot', href: '/chatbot', icon: Bot },
-];
-
-const TEACHER_MODULES: ModuleItem[] = [
-  { key: 'teacherPanel', href: '/teacher', icon: LayoutDashboard },
-  { key: 'groups', href: '/groups', icon: UsersRound },
-  { key: 'assignments', href: '/assignments', icon: ClipboardList },
-  { key: 'quizzes', href: '/monitoring/tests', icon: FlaskConical },
-  { key: 'stats', href: '/stats', icon: ChartColumn },
-  { key: 'chatbot', href: '/chatbot', icon: Bot },
+  { key: 'chatbot', href: '/chat', icon: Bot },
 ];
 
 const STUDENT_MODULES: ModuleItem[] = [
   { key: 'studentPanel', href: '/home', icon: LayoutDashboard },
-  { key: 'courses', href: '/learning', icon: GraduationCap },
+  { key: 'lessons', href: '/learning', icon: GraduationCap },
   { key: 'assignments', href: '/assignments', icon: ClipboardList },
   { key: 'quizzes', href: '/monitoring/tests', icon: FlaskConical },
   { key: 'myStats', href: '/stats/me', icon: ChartColumn },
-  { key: 'chatbot', href: '/chatbot', icon: Bot },
 ];
 
 /**
- * "Boshqaruv modullari" — SUPER_ADMIN bosh sahifasidagi tezkor nav grid.
+ * "Boshqaruv modullari" — bosh sahifadagi tezkor nav grid.
  * Bosh sahifa (`/`) endi barcha rollarga ko'rinadi; modullar ro'yxati rolga
  * qarab tanlanadi — rolga ruxsat etilmagan bo'lim (masalan talabaga
  * "Foydalanuvchilar") umuman ko'rsatilmaydi. Haqiqiy avtorizatsiya baribir
@@ -72,11 +62,7 @@ const STUDENT_MODULES: ModuleItem[] = [
 export function HomeModulesGrid() {
   const t = useTranslations('home');
   const roles = useAuthStore((s) => s.user?.roles) ?? [];
-  const modules = roles.includes('SUPER_ADMIN')
-    ? SUPER_ADMIN_MODULES
-    : roles.includes('TEACHER')
-      ? TEACHER_MODULES
-      : STUDENT_MODULES;
+  const modules = roles.includes('TEACHER') ? TEACHER_MODULES : STUDENT_MODULES;
 
   return (
     <section>

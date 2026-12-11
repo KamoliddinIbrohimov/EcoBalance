@@ -30,11 +30,8 @@ export const PERMISSION = {
   NOTIFICATIONS_READ_OWN: 'notifications.read.own',
   NOTIFICATIONS_MANAGE: 'notifications.manage',
 
-  // Courses / lessons (Phase 5 — E-learning)
-  COURSES_READ: 'courses.read',
-  COURSES_CREATE: 'courses.create',
-  COURSES_UPDATE: 'courses.update',
-  COURSES_DELETE: 'courses.delete',
+  // Mavzular (darslar), bo'limlar, materiallar
+  LESSONS_READ: 'lessons.read',
   LESSONS_MANAGE: 'lessons.manage',
   MATERIALS_MANAGE: 'materials.manage',
 
@@ -43,7 +40,7 @@ export const PERMISSION = {
   ECO_REPORTS_READ: 'eco_reports.read',
   ECO_REPORTS_MANAGE: 'eco_reports.manage',
 
-  // News (nashr etilgan yangiliklar barchaga ko'rinadi; boshqarish — SUPER_ADMIN)
+  // News (nashr etilgan yangiliklar barchaga ko'rinadi; boshqarish — o'qituvchi)
   NEWS_READ: 'news.read',
   NEWS_MANAGE: 'news.manage',
 
@@ -52,11 +49,11 @@ export const PERMISSION = {
   QUIZZES_MANAGE: 'quizzes.manage',
 
   // LMS (Phase 9 — 3 rolli model)
-  GROUPS_MANAGE: 'groups.manage',           // TEACHER o'z guruhlarini, SUPER_ADMIN hammasini
+  GROUPS_MANAGE: 'groups.manage',           // o'qituvchi
   ASSIGNMENTS_MANAGE: 'assignments.manage', // yaratish/baholash — TEACHER o'ziniki, SA hammasi
   ASSIGNMENTS_SUBMIT: 'assignments.submit', // STUDENT
   STATS_READ_OWN: 'stats.read.own',         // TEACHER/STUDENT o'ziniki
-  STATS_READ_ALL: 'stats.read.all',         // SUPER_ADMIN
+  STATS_READ_ALL: 'stats.read.all',         // o'qituvchi
 } as const;
 
 export type Permission = (typeof PERMISSION)[keyof typeof PERMISSION];
@@ -64,30 +61,15 @@ export type Permission = (typeof PERMISSION)[keyof typeof PERMISSION];
 export const ALL_PERMISSIONS = Object.values(PERMISSION);
 
 /**
- * Rol → ruxsatlar. Rollar qat'iy (3 ta), shuning uchun xarita kodda turadi:
+ * Rol → ruxsatlar. Rollar qat'iy (2 ta: o'qituvchi va talaba), shuning uchun xarita kodda turadi:
  * API login/refresh javobida `permissions` shu yerdan hisoblanadi.
  */
-export const ROLE_PERMISSIONS: Record<'SUPER_ADMIN' | 'TEACHER' | 'STUDENT', readonly Permission[]> = {
-  SUPER_ADMIN: ALL_PERMISSIONS,
-  TEACHER: [
-    PERMISSION.USERS_READ,
-    PERMISSION.USERS_CREATE,
-    PERMISSION.USERS_UPDATE,
-    PERMISSION.NOTIFICATIONS_READ_OWN,
-    PERMISSION.COURSES_READ,
-    PERMISSION.COURSES_CREATE,
-    PERMISSION.COURSES_UPDATE,
-    PERMISSION.LESSONS_MANAGE,
-    PERMISSION.MATERIALS_MANAGE,
-    PERMISSION.QUIZZES_TAKE,
-    PERMISSION.QUIZZES_MANAGE,
-    PERMISSION.GROUPS_MANAGE,
-    PERMISSION.ASSIGNMENTS_MANAGE,
-    PERMISSION.STATS_READ_OWN,
-  ],
+export const ROLE_PERMISSIONS: Record<'TEACHER' | 'STUDENT', readonly Permission[]> = {
+  // O'qituvchi — platformaning to'liq egasi (alohida administrator roli yo'q).
+  TEACHER: ALL_PERMISSIONS,
   STUDENT: [
     PERMISSION.NOTIFICATIONS_READ_OWN,
-    PERMISSION.COURSES_READ,
+    PERMISSION.LESSONS_READ,
     PERMISSION.QUIZZES_TAKE,
     PERMISSION.ASSIGNMENTS_SUBMIT,
     PERMISSION.STATS_READ_OWN,

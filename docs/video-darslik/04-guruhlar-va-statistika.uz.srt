@@ -1,0 +1,20 @@
+1
+00:00:03,200 --> 00:00:08,000
+«Guruhlar» bo'limida — barcha sinflar, o'qituvchilar va o'quvchilar soni.
+
+2
+00:00:08,000 --> 00:00:11,399
+«Statistika»: har bir guruh bo'yicha — progress, o'rtacha ball va tekshiruvdagi ishlar soni.
+
+3
+00:00:11,399 --> 00:00:14,999
+Guruh o'quvchilarini ko'rish uchun «Talabalar jadvali» ni bosing.
+
+4
+00:00:14,999 --> 00:00:19,799
+Jadvalda: progress, testlar, topshiriqlar, o'qish vaqti va oxirgi faollik.
+
+5
+00:00:19,799 --> 00:00:23,199
+O'quvchi kartasi: darslar, testlar, topshiriqlar va haftalik faollik.
+

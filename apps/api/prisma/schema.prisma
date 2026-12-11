@@ -20,7 +20,6 @@ datasource db {
 // ---------------------------------------------------------------
 
 enum RoleSlug {
-  SUPER_ADMIN
   TEACHER
   STUDENT
 }
@@ -82,20 +81,6 @@ enum AuditAction {
   TOKEN_REVOKED
 }
 
-enum LessonType {
-  MARUZA
-  AMALIY
-  LABORATORIYA
-  EKSKURSIYA
-}
-
-enum EducationLevel {
-  MAKTABGACHA
-  MAKTAB
-  OLIY_TALIM
-  RESERVED
-}
-
 enum AiMessageRole {
   USER
   ASSISTANT
@@ -149,6 +134,8 @@ model User {
   emailVerifiedAt    DateTime? @map("email_verified_at")
   lastLoginAt        DateTime? @map("last_login_at")
   lastLoginIp        String?   @map("last_login_ip") @db.VarChar(45)
+  /// Panelda oxirgi faollik (ustoz onlayn belgisi uchun, har ~60 s yangilanadi).
+  lastSeenAt         DateTime? @map("last_seen_at")
   isActive           Boolean   @default(true) @map("is_active")
   /// Vaqtincha parol — birinchi kirishda almashtirish shart.
   mustChangePassword Boolean   @default(false) @map("must_change_password")
@@ -168,11 +155,13 @@ model User {
   passwordResets        PasswordResetToken[]
   ecoReports            EcoReport[]
   aiConversations       AiConversation[]
+  questionsAsked        Question[]                @relation("QuestionStudent")
+  questionsReceived     Question[]                @relation("QuestionTeacher")
+  chatFiles             ChatFile[]
   news                  News[]
   quizSubmissions       QuizSubmission[]
   teachingGroups        Group[]                   @relation("GroupTeacher")
   groupMembership       GroupMember?
-  ownedCourses          Course[]                  @relation("CourseOwner")
   ownedQuizzes          Quiz[]                    @relation("QuizOwner")
   lessonProgress        LessonProgress[]
   createdAssignments    Assignment[]              @relation("AssignmentCreator")
@@ -422,98 +411,29 @@ model EcoReport {
 }
 
 // ---------------------------------------------------------------
-// Kurslar, mavzular, darslar, materiallar
+// Mavzular (darslar), bo'limlar, materiallar
+// Platforma bitta fanga (ekologiya) bag'ishlangan: kurs tushunchasi yo'q,
+// mavzular — yagona tartiblangan ro'yxat (7_drop_courses), bo'limlar yo'q
+// (8_drop_modules).
 // ---------------------------------------------------------------
 
-model Course {
-  id             String            @id @default(uuid(7)) @db.Uuid
-  slug           String            @unique @db.VarChar(80)
-  nameUz         String            @map("name_uz") @db.VarChar(255)
-  descriptionUz  String?           @map("description_uz") @db.Text
-  /// education_level_items.slug — FK emas: daraja o'chsa ham kurs qoladi.
-  educationLevel String            @map("education_level") @db.VarChar(60)
-  isPublished    Boolean           @default(false) @map("is_published")
-  /// LIBRARY — boshqa o'qituvchilar o'z guruhiga biriktira oladi (tahrirlay olmaydi).
-  visibility     ContentVisibility @default(PRIVATE)
-
-  ownerId String? @map("owner_id") @db.Uuid
-  owner   User?   @relation("CourseOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-
-  lessons     Lesson[]
-  modules     Module[]
-  materials   CourseMaterial[]
-  groups      CourseGroup[]
-  assignments Assignment[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([isPublished])
-  @@index([educationLevel])
-  @@index([ownerId])
-  @@index([visibility])
-  @@map("courses")
-}
-
-/// Sidebar'dagi ta'lim darajalari. isBuiltIn=true qatorlar o'chirilmaydi.
-model EducationLevelItem {
-  id            String          @id @default(uuid(7)) @db.Uuid
-  slug          String          @unique @db.VarChar(60)
-  nameUz        String          @map("name_uz") @db.VarChar(120)
-  descriptionUz String?         @map("description_uz") @db.VarChar(500)
-  iconName      String          @default("GraduationCap") @map("icon_name") @db.VarChar(60)
-  orderIndex    Int             @default(0) @map("order_index") @db.SmallInt
-  linkedEnum    EducationLevel? @map("linked_enum")
-  isBuiltIn     Boolean         @default(false) @map("is_built_in")
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([orderIndex])
-  @@map("education_level_items")
-}
-
-model Module {
-  id            String  @id @default(uuid(7)) @db.Uuid
-  courseId      String  @map("course_id") @db.Uuid
-  course        Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  orderIndex    Int     @map("order_index") @db.SmallInt
-  titleUz       String  @map("title_uz") @db.VarChar(255)
-  descriptionUz String? @map("description_uz") @db.Text
-  isPublished   Boolean @default(true) @map("is_published")
-
-  lessons  Lesson[]
-  releases GroupLessonRelease[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@unique([courseId, orderIndex], map: "modules_course_order_unique")
-  @@index([courseId])
-  @@map("modules")
-}
-
+/// Mavzu (dars). orderIndex — butun platforma bo'yicha yagona tartib (arxivlanganlar ham joy egallaydi).
 model Lesson {
-  id       String  @id @default(uuid(7)) @db.Uuid
-  courseId String  @map("course_id") @db.Uuid
-  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  moduleId String? @map("module_id") @db.Uuid
-  module   Module? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
-
-  orderIndex       Int        @map("order_index") @db.SmallInt
-  lessonType       LessonType @map("lesson_type")
-  titleUz          String     @map("title_uz") @db.VarChar(255)
-  objectiveUz      String?    @map("objective_uz") @db.Text
-  equipmentUz      String?    @map("equipment_uz") @db.Text
-  theoryUz         String?    @map("theory_uz") @db.Text
-  procedureUz      Json       @default("[]") @map("procedure_uz") @db.JsonB
-  isPublished      Boolean    @default(true) @map("is_published")
+  id               String    @id @default(uuid(7)) @db.Uuid
+  orderIndex       Int       @unique(map: "lessons_order_unique") @map("order_index") @db.SmallInt
+  titleUz          String    @map("title_uz") @db.VarChar(255)
+  objectiveUz      String?   @map("objective_uz") @db.Text
+  equipmentUz      String?   @map("equipment_uz") @db.Text
+  theoryUz         String?   @map("theory_uz") @db.Text
+  procedureUz      Json      @default("[]") @map("procedure_uz") @db.JsonB
+  isPublished      Boolean   @default(true) @map("is_published")
   /// Soft-delete: progress saqlanadi, ro'yxatlardan yashiriladi.
-  archivedAt       DateTime?  @map("archived_at")
-  estimatedMinutes Int?       @map("estimated_minutes") @db.SmallInt
+  archivedAt       DateTime? @map("archived_at")
+  estimatedMinutes Int?      @map("estimated_minutes") @db.SmallInt
 
-  materials     CourseMaterial[]
+  materials     LessonMaterial[]
   quizzes       Quiz[]
+  questions     Question[]
   progress      LessonProgress[]
   assignments   Assignment[]
   releases      GroupLessonRelease[]
@@ -522,23 +442,17 @@ model Lesson {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([courseId, orderIndex], map: "lessons_course_order_unique")
-  @@index([courseId])
-  @@index([lessonType])
-  @@index([moduleId])
   @@index([archivedAt])
   @@map("lessons")
 }
 
-/// Dars yoki mavzu guruh uchun qachon ochilishi.
+/// Mavzu guruh uchun qachon ochilishi.
 model GroupLessonRelease {
   id       String                   @id @default(uuid(7)) @db.Uuid
   groupId  String                   @map("group_id") @db.Uuid
   group    Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  lessonId String?                  @map("lesson_id") @db.Uuid
-  lesson   Lesson?                  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  moduleId String?                  @map("module_id") @db.Uuid
-  module   Module?                  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessonId String                   @map("lesson_id") @db.Uuid
+  lesson   Lesson                   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   opensAt  DateTime?                @map("opens_at")
   closesAt DateTime?                @map("closes_at")
   status   GroupLessonReleaseStatus @default(LOCKED)
@@ -546,20 +460,17 @@ model GroupLessonRelease {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([groupId, lessonId, moduleId], map: "group_release_unique")
+  @@unique([groupId, lessonId], map: "group_release_unique")
   @@index([groupId])
   @@index([lessonId])
-  @@index([moduleId])
   @@map("group_lesson_releases")
 }
 
-/// contentText — fayldan chiqarilgan matn, chatbot konteksti uchun.
-model CourseMaterial {
-  id       String  @id @default(uuid(7)) @db.Uuid
-  courseId String  @map("course_id") @db.Uuid
-  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  lessonId String? @map("lesson_id") @db.Uuid
-  lesson   Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+/// Mavzu materiali (fayl). contentText — fayldan chiqarilgan matn, chatbot konteksti uchun.
+model LessonMaterial {
+  id       String @id @default(uuid(7)) @db.Uuid
+  lessonId String @map("lesson_id") @db.Uuid
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   fileName    String  @map("file_name") @db.VarChar(255)
   storageKey  String  @unique @map("storage_key") @db.VarChar(512)
@@ -570,27 +481,36 @@ model CourseMaterial {
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@index([courseId])
   @@index([lessonId])
-  @@map("course_materials")
+  @@map("lesson_materials")
 }
 
 // ---------------------------------------------------------------
 // AI chatbot
 // ---------------------------------------------------------------
 
+enum AiConversationKind {
+  ASSISTANT
+  AGENT
+}
+
 model AiConversation {
-  id     String @id @default(uuid(7)) @db.Uuid
-  userId String @map("user_id") @db.Uuid
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title  String @db.VarChar(255)
+  id     String             @id @default(uuid(7)) @db.Uuid
+  userId String             @map("user_id") @db.Uuid
+  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title  String             @db.VarChar(255)
+  /// ASSISTANT — oddiy yordamchi suhbati; AGENT — ustozning amal bajaruvchi AI agenti.
+  kind   AiConversationKind @default(ASSISTANT)
 
   messages AiMessage[]
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  /// Yumshoq o'chirish: kunlik AI limiti suhbatni o'chirib tiklanmasin.
+  deletedAt DateTime? @map("deleted_at")
 
   @@index([userId])
+  @@index([kind])
   @@index([updatedAt(sort: Desc)])
   @@map("ai_conversations")
 }
@@ -602,11 +522,31 @@ model AiMessage {
   role           AiMessageRole
   content        String         @db.Text
   tokens         Int?
+  /// Talaba qaysi dars sahifasidan yozgan (kontekst uchun; aloqasiz).
+  lessonId       String?        @map("lesson_id") @db.Uuid
+  /// Biriktirilgan fayllar: [{id,name,mime,size}].
+  files          Json?          @db.JsonB
 
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([conversationId])
+  @@index([createdAt])
   @@map("ai_messages")
+}
+
+/// Yordam oynasiga biriktirilgan fayl (AI savoli yoki ustozga savol), 2 MB gacha.
+/// Saqlash kaliti: chat/<ownerId>/<id>.
+model ChatFile {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String   @db.VarChar(255)
+  mime      String   @db.VarChar(120)
+  size      Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([ownerId, createdAt])
+  @@map("chat_files")
 }
 
 // ---------------------------------------------------------------
@@ -719,7 +659,6 @@ model Group {
   isActive      Boolean @default(true) @map("is_active")
 
   members     GroupMember[]
-  courses     CourseGroup[]
   quizzes     GroupQuiz[]
   assignments Assignment[]
   releases    GroupLessonRelease[]
@@ -743,20 +682,6 @@ model GroupMember {
   @@id([groupId, studentId])
   @@index([groupId])
   @@map("group_members")
-}
-
-model CourseGroup {
-  courseId   String   @map("course_id") @db.Uuid
-  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  groupId    String   @map("group_id") @db.Uuid
-  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  /// Oldingi dars tugamaguncha keyingisi yopiq.
-  sequential Boolean  @default(false)
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  @@id([courseId, groupId])
-  @@index([groupId])
-  @@map("course_groups")
 }
 
 model GroupQuiz {
@@ -836,13 +761,11 @@ model StudyEvent {
 
 model Assignment {
   id          String         @id @default(uuid(7)) @db.Uuid
-  courseId    String?        @map("course_id") @db.Uuid
-  course      Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
   lessonId    String?        @map("lesson_id") @db.Uuid
   lesson      Lesson?        @relation(fields: [lessonId], references: [id], onDelete: SetNull)
-  moduleId    String?        @map("module_id") @db.Uuid
-  groupId     String         @map("group_id") @db.Uuid
-  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// NULL — mavzu darajasidagi topshiriq (barcha guruh talabalariga); aks holda faqat shu guruhga.
+  groupId     String?        @map("group_id") @db.Uuid
+  group       Group?         @relation(fields: [groupId], references: [id], onDelete: Cascade)
   createdById String         @map("created_by_id") @db.Uuid
   createdBy   User           @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: Cascade)
   kind        AssignmentKind @default(TASK)
@@ -875,8 +798,6 @@ model Assignment {
 
   @@index([groupId])
   @@index([createdById])
-  @@index([courseId])
-  @@index([moduleId])
   @@index([dueAt])
   @@index([kind])
   @@map("assignments")
@@ -950,4 +871,30 @@ model AssignmentSubmissionRevision {
 
   @@index([submissionId])
   @@map("assignment_submission_revisions")
+}
+
+/// "Ustozga savol": talaba savoli guruh ustoziga boradi, ustoz javob yozadi.
+model Question {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  studentId String  @map("student_id") @db.Uuid
+  student   User    @relation("QuestionStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  /// Savol berilgan paytdagi guruh ustozi (guruhsiz bo'lsa — null, admin ko'radi).
+  teacherId String? @map("teacher_id") @db.Uuid
+  teacher   User?   @relation("QuestionTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  lessonId  String? @map("lesson_id") @db.Uuid
+  lesson    Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  body      String    @db.Text
+  files     Json?     @db.JsonB
+  reply     String?   @db.Text
+  repliedAt DateTime? @map("replied_at")
+  /// Ustoz talaba suhbatini ochdi (✓✓).
+  readAt    DateTime? @map("read_at")
+  /// Talaba javobni ko'rdi (o'qilmaganlar soni).
+  seenAt    DateTime? @map("seen_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([studentId, createdAt])
+  @@index([teacherId, repliedAt])
+  @@map("questions")
 }

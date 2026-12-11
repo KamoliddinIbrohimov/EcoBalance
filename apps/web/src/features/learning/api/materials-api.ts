@@ -1,38 +1,31 @@
 import axios from 'axios';
 
+import type { LessonMaterialDto } from '@eco/shared';
+
 import { apiClient } from '@/shared/lib/api-client';
 
-export interface CourseMaterialDto {
-  id: string;
-  courseId: string;
-  lessonId: string | null;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  uploadedBy: string | null;
-  createdAt: string;
-}
+export type { LessonMaterialDto } from '@eco/shared';
 
 interface Envelope<T> {
   data: T;
 }
 
 export const materialsApi = {
-  async list(courseId: string): Promise<CourseMaterialDto[]> {
-    const { data } = await apiClient.get<Envelope<CourseMaterialDto[]>>(
-      `/courses/${courseId}/materials`,
-    );
+  /** Barcha ko'rinadigan materiallar yoki bitta mavzuniki (lessonId). */
+  async list(lessonId?: string): Promise<LessonMaterialDto[]> {
+    const { data } = await apiClient.get<Envelope<LessonMaterialDto[]>>('/materials', {
+      params: lessonId ? { lessonId } : undefined,
+    });
     return data.data;
   },
 
-  async upload(courseId: string, file: File, lessonId?: string): Promise<CourseMaterialDto> {
+  async upload(lessonId: string, file: File): Promise<LessonMaterialDto> {
     const fd = new FormData();
     fd.append('file', file);
-    const url = `/courses/${courseId}/materials${lessonId ? `?lessonId=${lessonId}` : ''}`;
     // MUHIM: Content-Type header'ni **o'rnatmaslik** kerak — brauzer o'zi
     // multipart boundary bilan to'g'ri header qo'yadi. Aks holda backend
     // request body'ni pars qila olmaydi.
-    const { data } = await apiClient.post<Envelope<CourseMaterialDto>>(url, fd);
+    const { data } = await apiClient.post<Envelope<LessonMaterialDto>>(`/lessons/${lessonId}/materials`, fd);
     return data.data;
   },
 

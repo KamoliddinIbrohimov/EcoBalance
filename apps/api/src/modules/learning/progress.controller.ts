@@ -11,8 +11,8 @@ import { type Actor, CurrentActor, Roles } from '../auth/actor';
 import { ProgressService } from './progress.service';
 
 /**
- * `/lessons/...` prefiksi courses moduli bilan umumiy. `GET progress/me` uch
- * segmentli — courses'ning `GET :id` (bitta segment) unga mos kelmaydi, shuning
+ * `/lessons/...` prefiksi lessons moduli bilan umumiy. `GET progress/me` ikki
+ * segmentli — lessons'ning `GET :id` (bitta segment) unga mos kelmaydi, shuning
  * uchun modullar tartibidan qat'i nazar to'qnashuv yo'q (e2e test qo'riqlaydi).
  */
 @Controller('lessons')

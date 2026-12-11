@@ -1,24 +1,15 @@
 /**
- * Idempotent seed: 3 ta rol, bitta SUPER_ADMIN va "Oliy ta'lim" darajasi.
+ * Idempotent seed: 2 ta rol (o'qituvchi, talaba) va birinchi o'qituvchi hisobi.
  * Mavjud yozuvlarga tegmaydi — prod'da ham xavfsiz.
+ *
+ * Mavzular (darslar) kontenti seed'da yaratilmaydi: u o'qituvchi paneli yoki
+ * prisma/reset-content.ts, platforma26.ts, update-videos.ts skriptlari orqali kiritiladi.
  */
 import { ROLE_LABELS_UZ } from '@eco/shared';
 import { PrismaClient, RoleSlug } from '@prisma/client';
 import * as argon2 from 'argon2';
 
-import { fixDarslar } from './data/darslar-tuzatish';
-import { importEkologiyaFayllar, importVideoDarsliklar, importVideoDarsliklar2 } from './data/ekologiya-fayllar';
-import { importOliyEkologiya, resetHomeMedia } from './data/oliy-ekologiya';
-import { importPdvDarslar } from './data/pdv-darslar';
-import { importRaxmatullayeva } from './data/raxmatullayeva';
-import { importPdvDiagnostika } from './data/pdv-diagnostika';
-
 const prisma = new PrismaClient();
-
-// Platforma faqat oliy ta'lim uchun — boshqa darajalar yaratilmaydi.
-const LEVELS = [
-  { slug: 'oliy-talim', nameUz: "Oliy ta'lim", descriptionUz: "Oliy o'quv yurtlari talabalari uchun", iconName: 'GraduationCap', orderIndex: 0, linkedEnum: 'OLIY_TALIM' },
-] as const;
 
 async function main() {
   for (const slug of Object.values(RoleSlug)) {
@@ -29,9 +20,10 @@ async function main() {
     });
   }
 
-  const adminRole = await prisma.role.findUniqueOrThrow({ where: { slug: 'SUPER_ADMIN' } });
-  const hasAdmin = await prisma.userRole.count({ where: { roleId: adminRole.id } });
-  if (!hasAdmin) {
+  // Birinchi o'qituvchi (platforma egasi) — SUPER_ADMIN_* env nomlari moslik uchun saqlangan.
+  const teacherRole = await prisma.role.findUniqueOrThrow({ where: { slug: 'TEACHER' } });
+  const hasTeacher = await prisma.userRole.count({ where: { roleId: teacherRole.id } });
+  if (!hasTeacher) {
     const email = (process.env.SUPER_ADMIN_EMAIL ?? 'admin@eco-balance.uz').toLowerCase();
     await prisma.user.create({
       data: {
@@ -42,18 +34,10 @@ async function main() {
           type: argon2.argon2id,
         }),
         emailVerifiedAt: new Date(),
-        roles: { create: { roleId: adminRole.id } },
+        roles: { create: { roleId: teacherRole.id } },
       },
     });
-    console.log(`✓ super admin yaratildi: ${email}`);
-  }
-
-  for (const level of LEVELS) {
-    await prisma.educationLevelItem.upsert({
-      where: { slug: level.slug },
-      update: {},
-      create: { ...level, isBuiltIn: true },
-    });
+    console.log(`✓ o'qituvchi hisobi yaratildi: ${email}`);
   }
 
   await runDataImportsOnce();
@@ -61,37 +45,29 @@ async function main() {
 }
 
 /**
- * Bir martalik kontent importlari. Bajarilgani platform_settings'dagi belgi bilan
+ * Bosh sahifa kartalari uchun ilgari yuklangan (past sifatli) rasmlar sozlamasini
+ * olib tashlaydi — standart rasmlar (public/images/home/*-v2.jpg) ko'rinadi.
+ */
+async function resetHomeMedia() {
+  const { count } = await prisma.platformSetting.deleteMany({
+    where: { key: { in: ['home_card_eco_image', 'home_card_edu_image'] } },
+  });
+  console.log(`✓ Bosh sahifa rasmlari standartga qaytarildi (${count} ta sozlama)`);
+  return true;
+}
+
+/**
+ * Bir martalik importlar. Bajarilgani platform_settings'dagi belgi bilan
  * qayd etiladi — keyin admin o'chirsa yoki o'zgartirsa, qayta yaratilmaydi.
+ *
+ * Eski kurs slug'lariga bog'langan kontent importlari (pdv-*, oliy-ekologiya,
+ * ekologiya-fayllar, video-*, raxmatullayeva) 7_drop_courses bilan olib
+ * tashlandi: ular prod'da allaqachon bajarilgan, yangi bazada esa kurslar
+ * bo'lmagani uchun hech narsa qilmasdi.
  */
 async function runDataImportsOnce() {
   const imports: Array<[key: string, run: () => Promise<boolean>]> = [
-    ['data_import:pdv-diagnostika-v1', () => importPdvDiagnostika(prisma)],
-    ['data_import:oliy-ekologiya-v1', () => importOliyEkologiya(prisma)],
-    ['data_import:home-media-reset-v1', () => resetHomeMedia(prisma)],
-    ['data_import:pdv-darslar-v1', () => importPdvDarslar(prisma)],
-    ['data_import:ekologiya-fayllar-v1', () => importEkologiyaFayllar(prisma)],
-    ['data_import:darslar-tuzatish-v1', () => fixDarslar(prisma)],
-    ['data_import:video-5dars-v1', () => importVideoDarsliklar(prisma)],
-    // v2: o'zbek odamlari suratlari bilan qayta tayyorlangan video
-    ['data_import:video-5dars-v2', () => importVideoDarsliklar(prisma, { replace: true })],
-    ['data_import:video-darsliklar-2-v1', () => importVideoDarsliklar2(prisma)],
-    // ko'rsichqon, shovqin xaritasi va yangi suratlar bilan qayta tayyorlangan 7- va 8-dars
-    ['data_import:video-7-8dars-v2', () => importVideoDarsliklar2(prisma, {
-      replace: true,
-      only: ['7-dars_Tuproq_muhitiga_moslashish.mp4', '8-dars_Shaharlarda_shovqin.mp4'],
-    })],
-    // 6-dars: yangi ovoz yozuvi bilan qayta tayyorlangan
-    ['data_import:video-6dars-v2', () => importVideoDarsliklar2(prisma, {
-      replace: true,
-      only: ['6-dars_Suv_muhitiga_moslashish.mp4'],
-    })],
-    // 8-dars: chet ellik odamlar tushgan suratlar odamsiz suratlarga almashtirilgan
-    ['data_import:video-8dars-v3', () => importVideoDarsliklar2(prisma, {
-      replace: true,
-      only: ['8-dars_Shaharlarda_shovqin.mp4'],
-    })],
-    ['data_import:raxmatullayeva-v1', () => importRaxmatullayeva(prisma)],
+    ['data_import:home-media-reset-v1', resetHomeMedia],
   ];
   for (const [key, run] of imports) {
     if (await prisma.platformSetting.findUnique({ where: { key } })) continue;

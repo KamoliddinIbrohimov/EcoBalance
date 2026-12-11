@@ -103,13 +103,13 @@ export class AuthService {
     if (userId) await this.audit.record({ userId, action: 'LOGOUT', ...client });
   }
 
-  async profile(userId: string) {
+  async profile(userId: string, asStudent = false) {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: PROFILE_SELECT });
     if (!u) throw new UnauthorizedException();
     const { roles: roleRows, ...rest } = u;
     return {
       ...rest,
-      ...rolesAndPermissions(roleRows),
+      ...rolesAndPermissions(asStudent ? [{ role: { slug: 'STUDENT' } }] : roleRows),
       avatarUrl: await this.resolveAvatar(u.avatarUrl),
       emailVerifiedAt: u.emailVerifiedAt?.toISOString() ?? null,
       lastLoginAt: u.lastLoginAt?.toISOString() ?? null,

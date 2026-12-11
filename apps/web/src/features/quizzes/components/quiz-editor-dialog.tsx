@@ -6,6 +6,7 @@ import {
 } from '@eco/shared';
 import {
   CheckCircle2,
+  FileText,
   ClipboardList,
   Eye,
   EyeOff,
@@ -31,6 +32,7 @@ import {
   useRemoveQuestion,
   useUpdateQuiz,
 } from '../hooks/use-quizzes';
+import { BulkQuestionsDialog } from './bulk-questions-dialog';
 import { QuestionFormDialog } from './question-form-dialog';
 
 interface QuizEditorDialogProps {
@@ -46,6 +48,7 @@ export function QuizEditorDialog({ quizId, onClose }: QuizEditorDialogProps) {
 
   const [questionDialogOpen, setQuestionDialogOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<QuizQuestionAdminDto | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [removingQuestion, setRemovingQuestion] = useState<QuizQuestionAdminDto | null>(null);
 
   async function handleTogglePublish() {
@@ -109,6 +112,10 @@ export function QuizEditorDialog({ quizId, onClose }: QuizEditorDialogProps) {
                         <Eye className="h-4 w-4" /> Nashr etish
                       </>
                     )}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setBulkOpen(true)}>
+                    <FileText className="h-4 w-4" />
+                    Matndan qo&apos;shish
                   </Button>
                   <Button
                     type="button"
@@ -205,6 +212,7 @@ export function QuizEditorDialog({ quizId, onClose }: QuizEditorDialogProps) {
           onOpenChange={setQuestionDialogOpen}
           quizId={quizId}
           question={editingQuestion}
+          allowLikert
         />
       ) : null}
 
@@ -222,6 +230,14 @@ export function QuizEditorDialog({ quizId, onClose }: QuizEditorDialogProps) {
           });
         }}
       />
+      {quizId ? (
+        <BulkQuestionsDialog
+          quizId={quizId}
+          open={bulkOpen}
+          onOpenChange={setBulkOpen}
+          startIndex={data?.questions.length ?? 0}
+        />
+      ) : null}
     </>
   );
 }

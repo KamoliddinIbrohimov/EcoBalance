@@ -6,7 +6,7 @@ import { type Actor, CurrentActor, Roles } from '../auth/actor';
 import { LegacyContentService } from './legacy-content.service';
 
 @Controller('eco-reports')
-@Roles('SUPER_ADMIN')
+@Roles('TEACHER')
 export class EcoReportsController {
   constructor(private readonly content: LegacyContentService) {}
 

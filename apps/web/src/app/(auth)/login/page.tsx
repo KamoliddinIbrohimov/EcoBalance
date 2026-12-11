@@ -80,7 +80,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Hisob kerakmi? Administrator sizga akkaunt yaratib beradi.
+        Hisob kerakmi? O‘qituvchingiz sizga akkaunt yaratib beradi.
       </p>
     </div>
   );

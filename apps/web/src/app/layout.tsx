@@ -27,10 +27,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: {
     icon: [
-      { url: '/logo.png', type: 'image/png' },
+      { url: '/logo-leaf.png', type: 'image/png' },
     ],
-    shortcut: '/logo.png',
-    apple: '/logo.png',
+    shortcut: '/logo-leaf.png',
+    apple: '/logo-leaf.png',
   },
 };
 

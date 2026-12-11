@@ -1,78 +1,24 @@
-import type {
-  CourseDto,
-  CourseQuery,
-  CreateCourseInput,
-  CreateLessonInput,
-  LessonDto,
-  LessonQuery,
-  LessonWithCourseDto,
-  UpdateCourseInput,
-  UpdateLessonInput,
-} from '@eco/shared';
+import type { CreateLessonInput, LessonDto, UpdateLessonInput } from '@eco/shared';
 
-import type { PaginatedResult } from '@/features/users/api/users-api';
 import { apiClient } from '@/shared/lib/api-client';
 
 interface Envelope<T> {
   data: T;
 }
 
-function toQueryParams<T extends object>(query: Partial<T>) {
-  const params: Record<string, string | number | boolean> = {};
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== '') params[key] = value as string | number | boolean;
-  }
-  return params;
-}
-
+/**
+ * Ekologiya fani — bitta fan: mavzular (darslar) yagona tartiblangan
+ * ro'yxat. Kurs va bo'lim tushunchalari yo'q.
+ */
 export const learningApi = {
-  // Courses
-  async listCourses(query: Partial<CourseQuery>): Promise<PaginatedResult<CourseDto>> {
-    const { data } = await apiClient.get<PaginatedResult<CourseDto>>('/courses', {
-      params: toQueryParams(query),
-    });
-    return data;
-  },
-
-  async courseBySlug(slug: string): Promise<CourseDto> {
-    const { data } = await apiClient.get<Envelope<CourseDto>>(`/courses/slug/${slug}`);
+  // Mavzular
+  async listLessons(): Promise<LessonDto[]> {
+    const { data } = await apiClient.get<Envelope<LessonDto[]>>('/lessons');
     return data.data;
   },
 
-  async courseById(id: string): Promise<CourseDto> {
-    const { data } = await apiClient.get<Envelope<CourseDto>>(`/courses/${id}`);
-    return data.data;
-  },
-
-  async courseLessons(courseId: string): Promise<LessonDto[]> {
-    const { data } = await apiClient.get<Envelope<LessonDto[]>>(`/courses/${courseId}/lessons`);
-    return data.data;
-  },
-
-  async createCourse(input: CreateCourseInput): Promise<CourseDto> {
-    const { data } = await apiClient.post<Envelope<CourseDto>>('/courses', input);
-    return data.data;
-  },
-
-  async updateCourse(id: string, input: UpdateCourseInput): Promise<CourseDto> {
-    const { data } = await apiClient.patch<Envelope<CourseDto>>(`/courses/${id}`, input);
-    return data.data;
-  },
-
-  async removeCourse(id: string): Promise<void> {
-    await apiClient.delete(`/courses/${id}`);
-  },
-
-  // Lessons
-  async listLessons(query: Partial<LessonQuery>): Promise<PaginatedResult<LessonDto>> {
-    const { data } = await apiClient.get<PaginatedResult<LessonDto>>('/lessons', {
-      params: toQueryParams(query),
-    });
-    return data;
-  },
-
-  async lessonById(id: string): Promise<LessonWithCourseDto> {
-    const { data } = await apiClient.get<Envelope<LessonWithCourseDto>>(`/lessons/${id}`);
+  async lessonById(id: string): Promise<LessonDto> {
+    const { data } = await apiClient.get<Envelope<LessonDto>>(`/lessons/${id}`);
     return data.data;
   },
 

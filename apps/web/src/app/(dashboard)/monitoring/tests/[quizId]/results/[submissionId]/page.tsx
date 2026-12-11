@@ -85,7 +85,7 @@ export default function QuizResultsPage() {
             {submission.likertSum}/{submission.likertMax} ball
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            So&apos;rovnoma qismi baholanmaydi — javoblar o&apos;qituvchi/administratorga umumiy
+            So&apos;rovnoma qismi baholanmaydi — javoblar o&apos;qituvchiga umumiy
             motivatsion tasavvur beradi.
           </p>
         </Card>

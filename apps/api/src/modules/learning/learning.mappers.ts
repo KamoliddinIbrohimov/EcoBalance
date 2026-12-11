@@ -3,12 +3,10 @@ import type { AssignmentDto, AssignmentSubmissionDto } from '@eco/shared';
 
 export const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 
-/** Egalik va talabaga ko'rinish tekshiruvi uchun group/course ham olinadi. */
+/** Egalik va talabaga ko'rinish tekshiruvi uchun group/lesson ham olinadi. */
 export const ASSIGNMENT_SELECT = {
   id: true,
-  courseId: true,
   lessonId: true,
-  moduleId: true,
   groupId: true,
   createdById: true,
   kind: true,
@@ -28,7 +26,7 @@ export const ASSIGNMENT_SELECT = {
   updatedAt: true,
   _count: { select: { submissions: true } },
   group: { select: { teacherId: true, isActive: true } },
-  course: { select: { isPublished: true } },
+  lesson: { select: { isPublished: true, archivedAt: true } },
 } satisfies Prisma.AssignmentSelect;
 
 export type AssignmentRow = Prisma.AssignmentGetPayload<{ select: typeof ASSIGNMENT_SELECT }>;
@@ -36,9 +34,7 @@ export type AssignmentRow = Prisma.AssignmentGetPayload<{ select: typeof ASSIGNM
 export function toAssignmentDto(r: AssignmentRow): AssignmentDto {
   return {
     id: r.id,
-    courseId: r.courseId,
     lessonId: r.lessonId,
-    moduleId: r.moduleId,
     groupId: r.groupId,
     createdById: r.createdById,
     kind: r.kind,

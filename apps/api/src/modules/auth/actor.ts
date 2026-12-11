@@ -7,16 +7,18 @@ import type { Request } from 'express';
 export interface Actor {
   id: string;
   email: string;
-  /** Asosiy rol: SUPER_ADMIN > TEACHER > STUDENT. */
+  /** Asosiy rol: TEACHER > STUDENT. O'qituvchi — platformaning to'liq egasi. */
   role: Role;
   roles: Role[];
+  /** «Talaba ko'rinishi» (o'qituvchi shu guruh talabasi sifatida ko'radi). */
+  preview?: { groupId: string };
 }
 
-export const isAdmin = (a: Actor) => a.role === 'SUPER_ADMIN';
+/** O'qituvchi — barcha guruh, mavzu, foydalanuvchi va sozlamalarga to'liq huquq. */
 export const isTeacher = (a: Actor) => a.role === 'TEACHER';
 export const isStudent = (a: Actor) => a.role === 'STUDENT';
 
-const ROLE_RANK: Role[] = ['SUPER_ADMIN', 'TEACHER', 'STUDENT'];
+const ROLE_RANK: Role[] = ['TEACHER', 'STUDENT'];
 export function primaryRole(roles: Role[]): Role {
   return ROLE_RANK.find((r) => roles.includes(r)) ?? 'STUDENT';
 }

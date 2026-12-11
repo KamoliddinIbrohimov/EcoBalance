@@ -12,7 +12,7 @@ import type {
 import { pageArgs, toPage } from '../../common/http/pagination';
 import { AuditService } from '../../infra/audit.service';
 import { PrismaService } from '../../infra/prisma.service';
-import { type Actor, type ClientInfo, isAdmin } from '../auth/actor';
+import { type Actor, type ClientInfo, isTeacher } from '../auth/actor';
 import {
   QUESTION_SELECT,
   QUIZ_DETAIL_SELECT,
@@ -48,7 +48,7 @@ export class QuizzesService {
       lessonId: q.standaloneOnly ? null : q.lessonId,
       isPublished: q.isPublished,
       titleUz: q.search ? { contains: q.search, mode: 'insensitive' } : undefined,
-      OR: isAdmin(actor) ? undefined : [{ ownerId: actor.id }, { visibility: 'LIBRARY' }],
+      OR: isTeacher(actor) ? undefined : [{ ownerId: actor.id }, { visibility: 'LIBRARY' }],
     };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.quiz.count({ where }),
@@ -60,7 +60,7 @@ export class QuizzesService {
   /** Javob kaliti bilan — faqat egasi yoki SA (LIBRARY bo'lsa ham). */
   async detail(id: string, actor: Actor): Promise<QuizAdminDetailDto> {
     const quiz = await this.prisma.quiz.findUnique({ where: { id }, select: QUIZ_DETAIL_SELECT });
-    if (!quiz || !(isAdmin(actor) || quiz.ownerId === actor.id)) throw new NotFoundException('Test topilmadi');
+    if (!quiz || !(isTeacher(actor) || quiz.ownerId === actor.id)) throw new NotFoundException('Test topilmadi');
     const questions = await this.prisma.quizQuestion.findMany({
       where: { quizId: id },
       orderBy: { orderIndex: 'asc' },
@@ -87,6 +87,7 @@ export class QuizzesService {
 
   async update(id: string, input: UpdateQuizInput, actor: Actor, client: ClientInfo) {
     await this.findOwned(id, actor);
+    const before = await this.prisma.quiz.findUniqueOrThrow({ where: { id }, select: { isPublished: true, lessonId: true } });
     const row = await this.prisma.quiz.update({
       where: { id },
       data: {
@@ -97,6 +98,15 @@ export class QuizzesService {
       },
       select: QUIZ_SUMMARY_SELECT,
     });
+    // Mavzu testi nashr etilsa (qoralamadan) — barcha guruhlarga ochiladi
+    // (mavzular barcha guruhlarga ochiq; talaba testni GroupQuiz orqali ko'radi).
+    if (before.lessonId && !before.isPublished && row.isPublished) {
+      const groups = await this.prisma.group.findMany({ select: { id: true } });
+      await this.prisma.groupQuiz.createMany({
+        data: groups.map((g) => ({ quizId: id, groupId: g.id })),
+        skipDuplicates: true,
+      });
+    }
     await this.audit.record({ userId: actor.id, action: 'UPDATE', subjectType: 'Quiz', subjectId: id, changes: input, ...client });
     return toSummaryDto(row);
   }
@@ -113,7 +123,7 @@ export class QuizzesService {
    */
   async submissions(id: string, q: SubmissionQuery, actor: Actor) {
     const quiz = await this.findVisible(id, actor);
-    const manages = isAdmin(actor) || quiz.ownerId === actor.id;
+    const manages = isTeacher(actor) || quiz.ownerId === actor.id;
     const where: Prisma.QuizSubmissionWhereInput = {
       quizId: id,
       user: manages ? undefined : { groupMembership: { group: { teacherId: actor.id } } },
@@ -139,7 +149,7 @@ export class QuizzesService {
       where: { id },
       select: { id: true, ownerId: true, visibility: true },
     });
-    const visible = quiz && (isAdmin(actor) || quiz.ownerId === actor.id || quiz.visibility === 'LIBRARY');
+    const visible = quiz && (isTeacher(actor) || quiz.ownerId === actor.id || quiz.visibility === 'LIBRARY');
     if (!visible) throw new NotFoundException('Test topilmadi');
     return quiz;
   }
@@ -147,20 +157,15 @@ export class QuizzesService {
   /** Ko'rinadi, lekin egasi emas (LIBRARY) — 403. */
   async findOwned(id: string, actor: Actor): Promise<QuizRef> {
     const quiz = await this.findVisible(id, actor);
-    if (!isAdmin(actor) && quiz.ownerId !== actor.id) {
+    if (!isTeacher(actor) && quiz.ownerId !== actor.id) {
       throw new ForbiddenException('Faqat o‘z testingizni o‘zgartira olasiz');
     }
     return quiz;
   }
 
-  /** O'qituvchi faqat o'z yoki LIBRARY kursi darsiga test qo'sha oladi. */
+  /** Test faqat mavjud mavzuga qo'shiladi (mavzularni faqat o'qituvchi boshqaradi). */
   private async assertLessonUsable(lessonId: string, actor: Actor) {
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      select: { course: { select: { ownerId: true, visibility: true } } },
-    });
-    const usable =
-      lesson && (isAdmin(actor) || lesson.course.ownerId === actor.id || lesson.course.visibility === 'LIBRARY');
-    if (!usable) throw new NotFoundException('Dars topilmadi');
+    const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true } });
+    if (!lesson || !isTeacher(actor)) throw new NotFoundException('Dars topilmadi');
   }
 }

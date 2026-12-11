@@ -33,6 +33,13 @@
         header Cache-Control "private, no-store"
     }
 
+    # Statik rasmlar (public/) — nomlari o'zgarmaydi; Next ularni max-age=0 bilan beradi.
+    @staticImages path /lesson-img/* /landing/* /images/* /interaktiv/* /logo.png /logo-leaf.png
+    header @staticImages {
+        Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+        defer
+    }
+
     # Everything else -> Next.js
     handle {
         reverse_proxy web:3000

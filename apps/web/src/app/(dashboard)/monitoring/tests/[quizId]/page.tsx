@@ -14,8 +14,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { announceTest } from '@/features/assistant/api';
 import { useSubmitQuiz, useTakeQuiz } from '@/features/quizzes/hooks/use-quizzes';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -45,6 +46,14 @@ export default function TakeQuizPage() {
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+
+  // Yordam oynasiga: test ochiq — AI javob bermaydi; javob belgilansa qulf topshirilguncha qoladi.
+  const openQuizId = quiz?.id;
+  const started = Object.keys(answers).length > 0;
+  useEffect(() => {
+    if (openQuizId) announceTest({ quizId: openQuizId, started });
+  }, [openQuizId, started]);
+  useEffect(() => () => announceTest(null), []);
 
   if (isLoading) {
     return (

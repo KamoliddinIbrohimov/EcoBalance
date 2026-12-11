@@ -39,7 +39,7 @@ export function ProjectMapCard() {
 
 function MapLegend() {
   return (
-    <div className="pointer-events-none absolute right-3 top-3 rounded-xl bg-white/95 p-3 text-xs shadow-card backdrop-blur">
+    <div className="pointer-events-none absolute right-3 top-3 rounded-xl bg-card/95 p-3 text-foreground text-xs shadow-card backdrop-blur">
       <ul className="space-y-1.5">
         <li className="flex items-center gap-2">
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">

@@ -1,6 +1,6 @@
 /**
- * Kurs materiallariga umumiy fayl yuklash konfiguratsiyasi.
- * Backend ([materials.service.ts](../../../../../../apps/api/src/modules/courses/materials.service.ts))
+ * Mavzu materiallariga umumiy fayl yuklash konfiguratsiyasi.
+ * Backend ([materials.service.ts](../../../../../../apps/api/src/modules/lessons/materials.service.ts))
  * bilan sinxron bo'lishi shart.
  */
 

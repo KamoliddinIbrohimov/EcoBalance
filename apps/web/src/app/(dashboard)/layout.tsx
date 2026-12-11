@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { AiChatbotWidget } from '@/features/dashboard/components/ai-chatbot-widget';
+import { ChatDock } from '@/features/assistant/chat-dock';
 import { SidebarNav } from '@/shared/components/layout/sidebar-nav';
 import { Topbar } from '@/shared/components/layout/topbar';
 import { RouteGate } from '@/shared/providers/route-gate';
@@ -18,8 +18,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </footer>
         </div>
 
-        {/* Floating chat launcher — pinned to the viewport, never scrolls */}
-        <AiChatbotWidget />
+        {/* Suzuvchi yordam oynasi: AI yordamchi va «Ustozga savol» */}
+        <ChatDock />
       </div>
     </RouteGate>
   );

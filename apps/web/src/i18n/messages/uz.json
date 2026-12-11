@@ -84,10 +84,13 @@
     "statistics": "Statistika",
     "myStats": "Natijalarim",
     "teacher": "Bosh sahifa",
+    "questions": "PedResearch Lab chat",
+    "studentPreview": "Talaba ko‘rinishi",
+    "aiAgent": "AI agent",
     "learning": "Ta'lim (E-learning)",
     "learningPreschool": "Maktabgacha ta'lim",
     "learningSchool": "Maktab",
-    "learningHigher": "Oliy ta'lim",
+    "learningHigher": "Darslar",
     "videoLessons": "Video darslar",
     "learningReserved": "Boshqa (tez orada)",
     "chatbot": "AI Chatbot",
@@ -105,7 +108,6 @@
     "projectArea": "Loyiha hududi",
     "mahallaDashboard": "Mahalla paneli",
     "activeResidents": "Faol aholi",
-    "events": "Tadbirlar",
     "ecoStatus": "Ekologik holat"
   },
   "topbar": {
@@ -135,24 +137,53 @@
     },
     "eduCard": {
       "title": "Ta'lim va e-learning",
-      "description": "Oliy ta'lim uchun kurslar, darslar va metodik materiallar.",
-      "cta": "Kurslarga o'tish",
-      "chipLevels": "{value} daraja",
-      "chipCourses": "{value} kurs",
-      "chipLessons": "{value} dars"
+      "description": "Ekologiya fani mavzulari, video darslar va metodik materiallar.",
+      "cta": "Darslarga o'tish",
+      "chipLessons": "{value} mavzu",
+      "chipVideos": "{value} video"
     },
     "modulesTitle": "Boshqaruv modullari",
     "modules": {
-      "teacherPanel": { "title": "Mening panelim", "description": "Guruhlar va tekshirilmagan topshiriqlar" },
-      "studentPanel": { "title": "Mening o'qishim", "description": "Progress va muddatlar" },
-      "courses": { "title": "Kurslar", "description": "Darslar va materiallar" },
-      "myStats": { "title": "Mening natijalarim", "description": "Ballar va progress" },
-      "users": { "title": "Foydalanuvchilar", "description": "O'qituvchi va talabalar, rollar" },
-      "groups": { "title": "Guruhlar", "description": "Guruh tarkibi va rejalashtirish" },
-      "assignments": { "title": "Topshiriqlar", "description": "Berish va tekshirish" },
-      "quizzes": { "title": "Ekologik testlar", "description": "Bilimni baholash" },
-      "stats": { "title": "Statistika", "description": "Progress va o'rtacha ballar" },
-      "chatbot": { "title": "AI Chatbot", "description": "Savollarga tezkor javob" }
+      "teacherPanel": {
+        "title": "Mening panelim",
+        "description": "Guruhlar va tekshirilmagan topshiriqlar"
+      },
+      "studentPanel": {
+        "title": "Mening o'qishim",
+        "description": "Progress va muddatlar"
+      },
+      "lessons": {
+        "title": "Darslar",
+        "description": "Mavzular va materiallar"
+      },
+      "myStats": {
+        "title": "Mening natijalarim",
+        "description": "Ballar va progress"
+      },
+      "users": {
+        "title": "Foydalanuvchilar",
+        "description": "O'qituvchi va talabalar, rollar"
+      },
+      "groups": {
+        "title": "Guruhlar",
+        "description": "Guruh tarkibi va rejalashtirish"
+      },
+      "assignments": {
+        "title": "Topshiriqlar",
+        "description": "Berish va tekshirish"
+      },
+      "quizzes": {
+        "title": "Ekologik testlar",
+        "description": "Bilimni baholash"
+      },
+      "stats": {
+        "title": "Statistika",
+        "description": "Progress va o'rtacha ballar"
+      },
+      "chatbot": {
+        "title": "PedResearch Lab chat",
+        "description": "Talabalar savollari va PedResearch Lab AI bitta joyda"
+      }
     },
     "changeImage": "Rasmni almashtirish",
     "imageUploadHint": "JPG, PNG yoki WebP, 5 MB gacha",
@@ -181,35 +212,169 @@
     "title": "Bu bo'lim ishlab chiqilmoqda",
     "description": "Hozircha ushbu modul tayyor emas. Yaqin orada foydalanuvchilarga taqdim etiladi.",
     "path": "Sahifa manzili",
-    "backHome": "Bosh sahifaga qaytish"
+    "backHome": "Bosh sahifaga qaytish",
+    "loading": "Yuklanmoqda…",
+    "offlineTitle": "Server bilan aloqa yo‘q",
+    "offlineText": "Ma’lumotlarni yuklab bo‘lmadi. Internetni tekshirib, sahifani yangilang.",
+    "retry": "Qayta urinish"
   },
   "learning": {
-    "allCourses": "Barcha kurslar",
     "manage": "Boshqarish",
     "editMode": "O'zgartirish",
     "viewMode": "Ko'rish rejimi",
-    "newCourse": "Yangi kurs",
-    "newLesson": "Yangi dars",
-    "courseSettings": "Kurs sozlamalari",
-    "searchPlaceholder": "Kurs nomi bo'yicha qidirish…",
-    "noCoursesForLevel": "Hozircha bu bo'lim uchun kurslar yo'q.",
-    "noSearchMatches": "So'rovga mos kurslar topilmadi.",
-    "coursesLabel": "Kurslar",
-    "lessonsLabel": "Darslar",
-    "materialsLabel": "Darslik fayllari",
-    "lessonMaterialsLabel": "Ushbu darsning fayllari",
-    "noLessonsYet": "Ushbu kursda hali darslar yo'q.",
+    "newLesson": "Yangi mavzu",
+    "lessonsLabel": "Mavzular",
+    "materialsLabel": "Mavzu fayllari",
+    "lessonMaterialsLabel": "Ushbu mavzuning fayllari",
     "noMaterialsYet": "Hozircha darslik yuklanmagan.",
     "draft": "Qoralama",
     "published": "Nashr etilgan",
-    "lessonsCount": "{count} ta dars",
+    "lessonsCount": "{count} ta mavzu",
     "loading": "Yuklanmoqda…",
-    "courseNotFound": "Kurs topilmadi.",
-    "lessonNotFound": "Dars topilmadi.",
+    "lessonNotFound": "Mavzu topilmadi.",
     "objective": "Maqsad",
     "equipment": "Kerakli jihozlar",
     "theory": "Nazariy qism",
     "practice": "Amaliy topshiriqlar",
-    "lessonNumber": "{n}-dars"
+    "lessonNumber": "{n}-mavzu"
+  },
+  "landing": {
+    "meta": {
+      "title": "Ekologiya darslari manbasi",
+      "description": "PedResearch Lab — oliy ta‘lim talabalari uchun ekologiya fani: video va gologramma darslar, interaktiv topshiriqlar, diagnostika testlari."
+    },
+    "nav": {
+      "home": "Bosh sahifa",
+      "topics": "Mavzular",
+      "lessons": "Darslar",
+      "teachers": "Ustozlar",
+      "roles": "Kim uchun",
+      "login": "Kirish",
+      "brandSub": "Ekologiya platformasi",
+      "language": "Til",
+      "light": "Kunduzgi rejim",
+      "dark": "Tungi rejim",
+      "menu": "Menyu"
+    },
+    "hero": {
+      "title1": "Ekologiyani o‘rganing,",
+      "titleAccent": "tabiatni asrang",
+      "lead": "Interaktiv darslar, video va gologramma materiallar, amaliy topshiriqlar orqali barqaror kelajak sari.",
+      "ctaStart": "Boshlash",
+      "ctaMore": "Batafsil",
+      "note": "Login va parolni ustozingiz beradi",
+      "badgeVideo": "Video darslar",
+      "badgeAi": "PedResearch Lab AI",
+      "chipAtm": "Atmosfera",
+      "chipBio": "Biosfera",
+      "chipHyd": "Gidrosfera"
+    },
+    "cards": {
+      "interactive": {
+        "title": "Interaktiv darslar",
+        "text": "Ekologiya bo‘yicha zamonaviy, qiziqarli va amaliy darslar."
+      },
+      "video": {
+        "title": "Video materiallar",
+        "text": "Mavzularni tushunarli va vizual tarzda — gologramma ko‘rinishida ham."
+      },
+      "tests": {
+        "title": "Test va topshiriqlar",
+        "text": "Bilimingizni mustahkamlang va natijangizni baholang."
+      },
+      "ai": {
+        "title": "PedResearch Lab AI va ustoz",
+        "text": "Savol tug‘ilsa — AI tushuntiradi yoki ustozga yozasiz."
+      }
+    },
+    "modules": {
+      "title": "Mavzular va modullar",
+      "lead": "Ekologiyaning muhim yo‘nalishlari bo‘yicha darslarni o‘rganing.",
+      "more": "Darslarni ko‘rish",
+      "items": [
+        {
+          "name": "Havo va atmosfera",
+          "text": "Havo sifati, shovqin va shahar muhitini kuzatish."
+        },
+        {
+          "name": "Suv resurslari",
+          "text": "Suvning ahamiyati, uni asrash va oqilona foydalanish."
+        },
+        {
+          "name": "Tuproq muhofazasi",
+          "text": "Tuproq — tirik tizim: unumdorlik va uni asrash usullari."
+        },
+        {
+          "name": "Biologik xilma-xillik",
+          "text": "O‘simlik va hayvonot dunyosi, ularni muhofaza qilish."
+        },
+        {
+          "name": "Orol bo‘yi",
+          "text": "Orol fojiasi sabablari, oqibatlari va bugungi tiklanish ishlari."
+        },
+        {
+          "name": "O‘rmon va qo‘riqxonalar",
+          "text": "O‘simlik qoplami, milliy bog‘lar va qo‘riqxonalar."
+        }
+      ]
+    },
+    "stats": {
+      "title": "Platforma raqamlarda",
+      "lessons": "mavzu",
+      "videos": "video darslik",
+      "videosSub": "ovozli va subtitrli",
+      "materials": "o‘quv materiali",
+      "materialsSub": "ma‘ruza va ish varaqlari",
+      "interactive": "interaktiv topshiriq",
+      "interactiveSub": "kampus ekologiyasi bo‘yicha"
+    },
+    "courses": {
+      "kicker": "Darslar",
+      "title": "Ekologiya fani mavzulari",
+      "lead": "Har bir mavzu nazariya, video dars, topshiriqlar va testdan iborat.",
+      "lessons": "{n} mavzu",
+      "videos": "{n} video",
+      "range": "{from}–{to}-mavzular",
+      "loading": "Yuklanmoqda…",
+      "empty": "Mavzular ro‘yxatini hozir yuklab bo‘lmadi.",
+      "hasVideo": "Video darslik bor",
+      "scroll": "Mavzularni suring"
+    },
+    "teachers": {
+      "kicker": "Ustozlar",
+      "title": "Fanni olib boruvchi ustozlar",
+      "lead": "Platformadagi darslar va materiallar mualliflari.",
+      "emptyTitle": "Ustozlar haqida ma‘lumot tez orada qo‘shiladi",
+      "emptyText": "Fanni olib boruvchi ustozlarning surati, lavozimi va qisqacha tarjimai holi shu yerda ko‘rsatiladi."
+    },
+    "roles": {
+      "kicker": "Kim uchun",
+      "title": "Ikki rol — bitta o‘quv jarayoni",
+      "student": {
+        "title": "Talaba",
+        "points": [
+          "Nazariya, video, topshiriq va testlar bitta joyda",
+          "Topshiriq va testlarni onlayn topshirish",
+          "O‘z natijalarini kuzatish"
+        ]
+      },
+      "teacher": {
+        "title": "O‘qituvchi",
+        "points": [
+          "O‘quvchilar va guruhlarni yaratish, mavzu biriktirish",
+          "Topshiriqlarni tekshirish va baholash",
+          "Guruh natijalari va hisobotlar"
+        ]
+      }
+    },
+    "cta": {
+      "title": "Tabiat darsi boshlanmoqda",
+      "text": "Login va parolni ustozingiz beradi.",
+      "button": "Platformaga kirish"
+    },
+    "footer": {
+      "tagline": "Ekologik ta‘lim va pedagogik tadqiqotlar platformasi",
+      "credits": "Suratlar: Wikimedia Commons — NASA, Z3lvs, P. Kratochvil, J. Severns (erkin litsenziya); C. Brundani (CC BY-SA 2.0), A. Zwegers (CC BY 2.0), kallerna (CC BY-SA 3.0). Tabiat suratlari: Pexels — Armin Rimoldi, Kelly L va boshqalar (bepul litsenziya)."
+    }
   }
 }

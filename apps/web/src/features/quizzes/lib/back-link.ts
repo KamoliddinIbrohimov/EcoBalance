@@ -1,14 +1,14 @@
 import type { QuizPublicDetailDto } from '@eco/shared';
 
 /**
- * Testdan qaytish manzili: darsga biriktirilgan test — o'sha dars sahifasiga,
+ * Testdan qaytish manzili: mavzuga biriktirilgan test — o'sha mavzu sahifasiga,
  * mustaqil test — "Ekologik testlar" ro'yxatiga.
  */
 export function quizBackLink(quiz: Pick<QuizPublicDetailDto, 'lesson'>): { href: string; label: string } {
   if (quiz.lesson) {
     return {
-      href: `/learning/${quiz.lesson.course.slug}/${quiz.lesson.id}`,
-      label: quiz.lesson.course.nameUz,
+      href: `/learning/${quiz.lesson.id}`,
+      label: `${quiz.lesson.orderIndex + 1}-mavzu`,
     };
   }
   return { href: '/monitoring/tests', label: 'Ekologik testlar' };

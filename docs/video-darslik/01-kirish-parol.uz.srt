@@ -1,0 +1,40 @@
+1
+00:00:03,200 --> 00:00:06,600
+Kirish sahifasini oching.
+
+2
+00:00:06,600 --> 00:00:10,000
+Administrator bergan emailni kiriting.
+
+3
+00:00:10,000 --> 00:00:13,399
+Vaqtincha parolni kiriting.
+
+4
+00:00:13,399 --> 00:00:16,799
+«Kirish» tugmasini bosing.
+
+5
+00:00:16,799 --> 00:00:20,199
+Birinchi kirishda tizim vaqtincha parolni almashtirishni so'raydi.
+
+6
+00:00:20,199 --> 00:00:23,599
+«Joriy parol» maydoniga vaqtincha parolni kiriting.
+
+7
+00:00:23,599 --> 00:00:26,999
+Yangi parol o'ylab toping: kamida 10 belgi, katta, kichik harf va raqam.
+
+8
+00:00:26,999 --> 00:00:30,399
+Yangi parolni takrorlang.
+
+9
+00:00:30,399 --> 00:00:33,799
+«Parolni almashtirish» ni bosing.
+
+10
+00:00:33,799 --> 00:00:37,199
+Tayyor — bosh sahifadasiz. Parol o'zgargan.
+

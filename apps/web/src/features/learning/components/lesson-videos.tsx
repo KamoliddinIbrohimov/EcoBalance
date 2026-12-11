@@ -1,16 +1,24 @@
 'use client';
 
 import { PlayCircle } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { MaterialVideo } from '@/features/learning/components/material-video';
-import { useCourseMaterials } from '@/features/learning/hooks/use-materials';
+import { useMaterials } from '@/features/learning/hooks/use-materials';
 import { Card } from '@/shared/components/ui/card';
 
-/** Darsga biriktirilgan video materiallar — dars sahifasining tepasida o'ynatiladi. */
-export function LessonVideos({ courseId, lessonId }: { courseId: string; lessonId: string }) {
-  const { data } = useCourseMaterials(courseId);
+/** Mavzuga biriktirilgan video materiallar (mavzu sahifasining «Video» bo'limi). */
+export function LessonVideos({
+  lessonId,
+  empty = null,
+}: {
+  lessonId: string;
+  /** Video bo'lmaganda ko'rsatiladigan blok. */
+  empty?: ReactNode;
+}) {
+  const { data } = useMaterials();
   const videos = (data ?? []).filter((m) => m.lessonId === lessonId && m.mimeType.startsWith('video/'));
-  if (videos.length === 0) return null;
+  if (videos.length === 0) return <>{empty}</>;
 
   return (
     <Card className="p-5">

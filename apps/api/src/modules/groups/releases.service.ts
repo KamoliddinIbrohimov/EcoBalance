@@ -12,7 +12,6 @@ function toDto(r: GroupLessonRelease): GroupLessonReleaseDto {
     id: r.id,
     groupId: r.groupId,
     lessonId: r.lessonId,
-    moduleId: r.moduleId,
     opensAt: r.opensAt?.toISOString() ?? null,
     closesAt: r.closesAt?.toISOString() ?? null,
     status: r.status,
@@ -20,7 +19,7 @@ function toDto(r: GroupLessonRelease): GroupLessonReleaseDto {
 }
 
 /**
- * Guruh uchun dars/modul ochilishi. Release yo'q — dars ochiq (standart oqim);
+ * Guruh uchun mavzu ochilishi. Release yo'q — mavzu ochiq (standart oqim);
  * qoidalar `release-policy.ts`da.
  */
 @Injectable()
@@ -36,7 +35,7 @@ export class ReleasesService {
     return rows.map(toDto);
   }
 
-  /** Bir dars/modul uchun bitta yozuv — mavjud bo'lsa yangilanadi. */
+  /** Bir mavzu uchun bitta yozuv — mavjud bo'lsa yangilanadi. */
   async upsert(groupId: string, input: UpsertReleaseInput, actor: Actor) {
     await this.access.owned(groupId, actor);
     const window = { opensAt: input.opensAt ?? null, closesAt: input.closesAt ?? null };
@@ -44,22 +43,17 @@ export class ReleasesService {
     if (input.status === 'SCHEDULED' && !window.opensAt) {
       throw new BadRequestException('SCHEDULED uchun opensAt majburiy');
     }
-    const target = await this.target(input);
-    const bound = await this.prisma.courseGroup.findUnique({
-      where: { courseId_groupId: { courseId: target.courseId, groupId } },
-      select: { courseId: true },
-    });
-    if (!bound) throw new BadRequestException('Kurs bu guruhga biriktirilmagan');
+    const lesson = await this.prisma.lesson.findUnique({ where: { id: input.lessonId }, select: { titleUz: true } });
+    if (!lesson) throw new NotFoundException('Dars topilmadi');
 
-    // (groupId, lessonId, moduleId) unique'da NULL'lar teng emas — upsert ishlamaydi.
-    const key = { groupId, lessonId: input.lessonId ?? null, moduleId: input.moduleId ?? null };
     const data = { ...window, status: input.status };
-    const existing = await this.prisma.groupLessonRelease.findFirst({ where: key, select: { id: true } });
-    const row = existing
-      ? await this.prisma.groupLessonRelease.update({ where: { id: existing.id }, data })
-      : await this.prisma.groupLessonRelease.create({ data: { ...key, ...data } });
+    const row = await this.prisma.groupLessonRelease.upsert({
+      where: { groupId_lessonId: { groupId, lessonId: input.lessonId } },
+      update: data,
+      create: { groupId, lessonId: input.lessonId, ...data },
+    });
 
-    if (row.status === 'OPEN') await this.notifyOpened(groupId, row.id, target.title);
+    if (row.status === 'OPEN') await this.notifyOpened(groupId, row.id, lesson.titleUz);
     return toDto(row);
   }
 
@@ -67,14 +61,6 @@ export class ReleasesService {
     await this.access.owned(groupId, actor);
     const { count } = await this.prisma.groupLessonRelease.deleteMany({ where: { id: releaseId, groupId } });
     if (count === 0) throw new NotFoundException('Release topilmadi');
-  }
-
-  private async target(input: UpsertReleaseInput): Promise<{ courseId: string; title: string }> {
-    const row = input.lessonId
-      ? await this.prisma.lesson.findUnique({ where: { id: input.lessonId }, select: { courseId: true, titleUz: true } })
-      : await this.prisma.module.findUnique({ where: { id: input.moduleId! }, select: { courseId: true, titleUz: true } });
-    if (!row) throw new NotFoundException(input.lessonId ? 'Dars topilmadi' : 'Modul topilmadi');
-    return { courseId: row.courseId, title: row.titleUz };
   }
 
   /** Har release uchun bir martalik xabar — qayta OPEN qilinsa takrorlanmaydi. */

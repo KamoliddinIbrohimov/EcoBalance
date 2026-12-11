@@ -1,11 +1,13 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/infra/prisma.service';
 import { StorageService } from '../src/infra/storage.service';
 import { configureApp } from '../src/main';
+import { AI_PROVIDERS, type AiProvider } from '../src/modules/chatbot/providers/ai-provider';
 import { ADMIN } from './env';
 
 /** MinIO'siz testlar uchun xotiradagi storage. */
@@ -24,15 +26,32 @@ export class FakeStorage {
     const m = /\/ecobalance-(public|private)\/([^?]+)/.exec(url);
     return m ? { bucket: m[1] as 'public' | 'private', key: m[2]! } : null;
   }
+  async get(key: string) {
+    const f = this.files.get(key);
+    if (!f) throw new Error(`NoSuchKey ${key}`);
+    return f;
+  }
+  async viewUrl(key: string) {
+    return `http://assets.test/ecobalance-private/${key}?view=1`;
+  }
   async downloadUrl(key: string) {
     return `http://assets.test/ecobalance-private/${key}?signed=1`;
   }
 }
 
+/** Tarmoqsiz AI: kalit tekshiruvi — 'bad' so'zi bor kalit noto'g'ri. */
+export const testAi: AiProvider = {
+  complete: async () => ({ text: 'ok', tokens: 1 }),
+  stream: async () => ({ text: 'ok', tokens: 1 }),
+  verifyKey: async (key) => (key.includes('bad') ? 'invalid' : 'ok'),
+};
+
 export async function createApp() {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(StorageService)
     .useClass(FakeStorage)
+    .overrideProvider(AI_PROVIDERS)
+    .useValue({ anthropic: testAi, gemini: testAi })
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
@@ -75,4 +94,16 @@ export async function createUser(http: Http, creatorToken: string, role: 'TEACHE
     .send({ currentPassword: temp, newPassword: 'FinalPass1234', confirmPassword: 'FinalPass1234' })
     .expect(200);
   return { id: res.body.data.id as string, email, token: changed.body.accessToken as string };
+}
+
+/**
+ * Mavzular global tartibda (orderIndex noyob), test bazasi esa
+ * fayllar orasida umumiy — to'g'ridan-to'g'ri yaratishda bo'sh tartib olinadi.
+ */
+export async function createLessonRow(
+  prisma: PrismaClient,
+  data: Omit<Prisma.LessonUncheckedCreateInput, 'orderIndex'> & { orderIndex?: number } = { titleUz: 'Mavzu' },
+) {
+  const max = await prisma.lesson.aggregate({ _max: { orderIndex: true } });
+  return prisma.lesson.create({ data: { orderIndex: (max._max.orderIndex ?? -1) + 1, ...data } });
 }

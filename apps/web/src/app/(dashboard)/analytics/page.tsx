@@ -3,10 +3,8 @@
 import {
   ECO_REPORT_CATEGORY_LABELS_UZ,
   ECO_REPORT_STATUS_LABELS_UZ,
-  LESSON_TYPE_LABELS_UZ,
   PERMISSION,
   ROLE_LABELS_UZ,
-  type LessonType,
   type Role,
   type EcoReportCategory,
   type EcoReportStatus,
@@ -63,12 +61,10 @@ const CHART_COLORS = [
 export default function AnalyticsPage() {
   const canRead = useAuthStore((s) => s.hasPermission(PERMISSION.AUDIT_READ));
   const { data, isLoading } = useAnalyticsOverview();
-  // Platforma faqat oliy ta'lim uchun — daraja bitta.
-  const levels = [{ id: 'oliy-talim', slug: 'oliy-talim', nameUz: "Oliy ta'lim" }];
 
   if (!canRead) {
     return (
-      <UnderDevelopment description="Ushbu bo'lim faqat administrator uchun mo'ljallangan." />
+      <UnderDevelopment description="Ushbu bo'lim faqat o'qituvchi uchun mo'ljallangan." />
     );
   }
 
@@ -87,7 +83,7 @@ export default function AnalyticsPage() {
   const kpis: Array<{ label: string; value: string; icon: typeof Users; tone: string }> = [
     { label: 'Foydalanuvchilar', value: String(data.totals.users), icon: Users, tone: 'primary' },
     { label: 'Tashkilotlar', value: String(data.totals.organizations), icon: Building2, tone: 'info' },
-    { label: 'Kurslar', value: String(data.totals.courses), icon: BookOpen, tone: 'warning' },
+    { label: 'Mavzular', value: String(data.totals.lessons), icon: BookOpen, tone: 'warning' },
     {
       label: 'Materiallar',
       value: `${data.totals.materials} · ${formatSize(data.totals.materialsSizeBytes)}`,
@@ -102,25 +98,11 @@ export default function AnalyticsPage() {
     value: r.count,
   }));
 
-  const levelNameBySlug = new Map((levels ?? []).map((l) => [l.slug, l.nameUz]));
-  const levelChart = data.coursesByLevel.map((r) => ({
-    name: levelNameBySlug.get(r.level) ?? r.level,
-    count: r.count,
-  }));
-
-  // Ta'lim kontenti — darajalar bo'yicha, 3 ta ustundan iborat grouped bar
-  const contentByLevel = (levels ?? []).map((lvl) => ({
-    name: lvl.nameUz,
-    kurslar: data.coursesByLevel.find((x) => x.level === lvl.slug)?.count ?? 0,
-    darslar: data.lessonsByLevel.find((x) => x.level === lvl.slug)?.count ?? 0,
-    fayllar: data.materialsByLevel.find((x) => x.level === lvl.slug)?.count ?? 0,
-  }));
-
-  // Dars turlari (AMALIY / LABORATORIYA / EKSKURSIYA)
-  const lessonTypeChart = data.lessonsByType.map((r) => ({
-    name: LESSON_TYPE_LABELS_UZ[r.type as LessonType] ?? r.type,
-    value: r.count,
-  }));
+  // Ta'lim kontenti (bitta fan — ekologiya): mavzular va fayllar
+  const contentChart = [
+    { name: 'Mavzular', count: data.totals.lessons },
+    { name: 'Fayllar', count: data.totals.materials },
+  ];
 
   const regChart = data.registrationsLast30Days.map((r) => ({
     date: r.date.slice(5),
@@ -174,7 +156,7 @@ export default function AnalyticsPage() {
         })}
       </div>
 
-      {/* Rol taqsimoti + Kurslar darajasi */}
+      {/* Rol taqsimoti + Ta'lim kontenti */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -201,74 +183,19 @@ export default function AnalyticsPage() {
 
         <Card className="p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Kurslar — ta&apos;lim darajasi bo&apos;yicha
+            Ta&apos;lim kontenti — ekologiya fani
           </h2>
-          {levelChart.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Kurslar hali qo&apos;shilmagan
-            </p>
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={levelChart}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </Card>
-      </div>
-
-      {/* Ta'lim kontenti — daraja bo'yicha (kurslar/darslar/fayllar) */}
-      <Card className="p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Ta&apos;lim kontenti — daraja bo&apos;yicha
-        </h2>
-        {contentByLevel.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Ta&apos;lim darajalari qo&apos;shilmagan
-          </p>
-        ) : (
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={contentByLevel}>
+            <BarChart data={contentChart}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Legend />
-              <Bar dataKey="kurslar" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="darslar" fill="hsl(217, 91%, 60%)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="fayllar" fill="hsl(24, 95%, 53%)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" name="Soni" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        )}
-      </Card>
-
-      {/* Dars turlari */}
-      <Card className="p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Dars turlari — taqsimot
-        </h2>
-        {lessonTypeChart.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Darslar qo&apos;shilmagan
-          </p>
-        ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={lessonTypeChart} dataKey="value" nameKey="name" outerRadius={90} label>
-                {lessonTypeChart.map((_, i) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        )}
-      </Card>
+        </Card>
+      </div>
 
       {/* Ro'yxatdan o'tish dinamikasi */}
       <Card className="p-5">

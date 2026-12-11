@@ -26,8 +26,7 @@ export function LessonCompleteButton({ lessonId }: { lessonId: string }) {
   const isStudent = useAuthStore(
     (s) =>
       s.user?.roles.includes('STUDENT') &&
-      !s.user?.roles.includes('TEACHER') &&
-      !s.user?.roles.includes('SUPER_ADMIN'),
+      !s.user?.roles.includes('TEACHER'),
   );
 
   // F5 (2.C) heartbeat — tab faol vaqtda har 30s'da serverga yuborish.

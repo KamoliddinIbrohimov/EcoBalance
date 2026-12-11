@@ -5,7 +5,7 @@ import type { CreateUserInput, UpdateUserInput, UserQuery } from '@eco/shared';
 import { pageArgs, toPage } from '../../common/http/pagination';
 import { AuditService } from '../../infra/audit.service';
 import { PrismaService, isUniqueViolation } from '../../infra/prisma.service';
-import { type Actor, type ClientInfo, isAdmin } from '../auth/actor';
+import { type Actor, type ClientInfo, isTeacher } from '../auth/actor';
 import { AuthService } from '../auth/auth.service';
 import { PasswordService } from '../auth/password.service';
 
@@ -48,7 +48,7 @@ export class UsersService {
       organizationId: q.organizationId,
       isActive: q.isActive,
       roles: q.role ? { some: { role: { slug: q.role } } } : undefined,
-      createdById: isAdmin(actor) ? undefined : actor.id,
+      createdById: isTeacher(actor) ? undefined : actor.id,
       OR: q.search
         ? (['firstName', 'lastName', 'email', 'phone'] as const).map((f) => ({
             [f]: { contains: q.search, mode: 'insensitive' as const },
@@ -68,7 +68,7 @@ export class UsersService {
 
   async create(input: CreateUserInput, actor: Actor, client: ClientInfo) {
     this.assertAssignableRoles(input.roleSlugs, actor);
-    if (!isAdmin(actor) && input.organizationId) {
+    if (!isTeacher(actor) && input.organizationId) {
       const self = await this.prisma.user.findUniqueOrThrow({
         where: { id: actor.id },
         select: { organizationId: true },
@@ -106,7 +106,7 @@ export class UsersService {
   async update(id: string, input: UpdateUserInput, actor: Actor, client: ClientInfo) {
     const target = await this.findVisible(id, actor, false);
     const self = id === actor.id;
-    if (self && !isAdmin(actor)) {
+    if (self && !isTeacher(actor)) {
       throw new ForbiddenException('O‘z profilingizni Sozlamalar → Profil orqali tahrirlang');
     }
     if (input.roleSlugs) {
@@ -164,25 +164,19 @@ export class UsersService {
 
   private async findVisible(id: string, actor: Actor, allowSelf: boolean): Promise<UserRow> {
     const user = await this.prisma.user.findUnique({ where: { id }, select: USER_SELECT });
-    const visible = user && (isAdmin(actor) || user.createdById === actor.id || (allowSelf && id === actor.id));
+    const visible = user && (isTeacher(actor) || user.createdById === actor.id || (allowSelf && id === actor.id));
     if (!visible) throw new NotFoundException('Foydalanuvchi topilmadi');
     return user;
   }
 
   private assertAssignableRoles(roles: RoleSlug[], actor: Actor) {
-    if (roles.includes('SUPER_ADMIN')) {
-      throw new ForbiddenException('Tizimda faqat bitta SUPER_ADMIN bo‘lishi mumkin');
-    }
-    if (!isAdmin(actor) && roles.some((r) => r !== 'STUDENT')) {
+    if (!isTeacher(actor) && roles.some((r) => r !== 'STUDENT')) {
       throw new ForbiddenException('O‘qituvchi faqat talaba yarata oladi');
     }
   }
 
   private assertCanDeactivate(target: UserRow, actor: Actor) {
     if (target.id === actor.id) throw new ForbiddenException('O‘zingizni faolsizlantira olmaysiz');
-    if (target.roles.some((r) => r.role.slug === 'SUPER_ADMIN')) {
-      throw new ForbiddenException('SUPER_ADMIN hisobini bloklab bo‘lmaydi');
-    }
   }
 
   private async roleIds(slugs: RoleSlug[]) {

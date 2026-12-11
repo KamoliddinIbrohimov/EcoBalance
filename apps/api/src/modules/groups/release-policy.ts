@@ -1,3 +1,4 @@
+import { previewGroupOf } from '../../common/preview';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { GroupLessonReleaseStatus } from '@prisma/client';
 
@@ -28,13 +29,11 @@ export function assertOpenBeforeClose(s: { opensAt: Date | null; closesAt: Date 
 
 export interface LessonRef {
   id: string;
-  moduleId: string | null;
 }
 
 /**
- * Talaba nuqtai nazaridan guruh: boshqa modullar (courses, learning) uchun.
- * Talaba faqat bitta guruhda bo'ladi. Dars uchun release bo'lmasa — ochiq;
- * dars darajasidagi release modul darajasidagisidan ustun.
+ * Talaba nuqtai nazaridan guruh: boshqa modullar (lessons, learning) uchun.
+ * Talaba faqat bitta guruhda bo'ladi. Mavzu uchun release bo'lmasa — ochiq.
  */
 @Injectable()
 export class StudentGroupService {
@@ -42,6 +41,8 @@ export class StudentGroupService {
 
   /** Talabaning guruhi (nofaol bo'lsa ham) yoki null. */
   async groupOf(studentId: string): Promise<{ groupId: string; isActive: boolean } | null> {
+    const pv = previewGroupOf(studentId);
+    if (pv) return { groupId: pv, isActive: true };
     const m = await this.prisma.groupMember.findUnique({
       where: { studentId },
       select: { groupId: true, group: { select: { isActive: true } } },
@@ -55,17 +56,6 @@ export class StudentGroupService {
     return g?.isActive ? g.groupId : null;
   }
 
-  /** Kurs talabaning (faol) guruhiga biriktirilganmi. */
-  async hasCourse(studentId: string, courseId: string): Promise<boolean> {
-    const groupId = await this.activeGroupId(studentId);
-    if (!groupId) return false;
-    const link = await this.prisma.courseGroup.findUnique({
-      where: { courseId_groupId: { courseId, groupId } },
-      select: { courseId: true },
-    });
-    return !!link;
-  }
-
   /**
    * Guruhning barcha release'lari bitta so'rovda; qaytgan funksiya dars uchun
    * amaldagi release'ni (yoki null — cheklov yo'q) beradi. Ro'yxatlar uchun.
@@ -73,24 +63,18 @@ export class StudentGroupService {
   async releaseResolver(groupId: string): Promise<(lesson: LessonRef) => ReleaseWindow | null> {
     const rows = await this.prisma.groupLessonRelease.findMany({
       where: { groupId },
-      select: { lessonId: true, moduleId: true, status: true, opensAt: true, closesAt: true },
+      select: { lessonId: true, status: true, opensAt: true, closesAt: true },
     });
-    const byLesson = new Map(rows.filter((r) => r.lessonId).map((r) => [r.lessonId!, r]));
-    const byModule = new Map(rows.filter((r) => r.moduleId).map((r) => [r.moduleId!, r]));
-    return (lesson) =>
-      byLesson.get(lesson.id) ?? (lesson.moduleId ? byModule.get(lesson.moduleId) : undefined) ?? null;
+    const byLesson = new Map(rows.map((r) => [r.lessonId, r]));
+    return (lesson) => byLesson.get(lesson.id) ?? null;
   }
 
   /** Dars shu guruh uchun hozir ochiqmi. */
   async isLessonOpen(groupId: string, lesson: LessonRef): Promise<boolean> {
-    const rows = await this.prisma.groupLessonRelease.findMany({
-      where: {
-        groupId,
-        OR: [{ lessonId: lesson.id }, ...(lesson.moduleId ? [{ moduleId: lesson.moduleId }] : [])],
-      },
-      select: { lessonId: true, status: true, opensAt: true, closesAt: true },
+    const release = await this.prisma.groupLessonRelease.findUnique({
+      where: { groupId_lessonId: { groupId, lessonId: lesson.id } },
+      select: { status: true, opensAt: true, closesAt: true },
     });
-    const release = rows.find((r) => r.lessonId === lesson.id) ?? rows[0];
     return !release || isReleaseOpenNow(release);
   }
 }

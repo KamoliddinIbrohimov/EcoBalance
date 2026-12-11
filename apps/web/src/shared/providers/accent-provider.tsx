@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useAuthStore } from '@/shared/stores/auth-store';
 
 /** 3-rol LMS: eng yuqori prioritetli rol → data-accent (blue yoki green). */
-const ROLE_PRIORITY: Role[] = ['SUPER_ADMIN', 'TEACHER', 'STUDENT'];
+const ROLE_PRIORITY: Role[] = ['TEACHER', 'STUDENT'];
 
 /**
  * Picks the highest-priority role of the current user and applies the

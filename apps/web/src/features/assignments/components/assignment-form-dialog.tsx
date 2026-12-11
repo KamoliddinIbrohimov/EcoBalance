@@ -4,16 +4,19 @@ import type {
   AssignmentDto,
   AssignmentKind,
   GroupWithTeacherDto,
-  LessonDto,
-  ModuleDto,
   QuizSummaryDto,
 } from '@eco/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { assignmentsApi } from '@/features/assignments/api/assignments-api';
+import {
+  ALL_GROUPS_LABEL,
+  assignmentAudience,
+  assignmentsApi,
+} from '@/features/assignments/api/assignments-api';
 import { groupsApi } from '@/features/groups/api/groups-api';
+import { useLessons } from '@/features/learning/hooks/use-learning';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -25,18 +28,22 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { MarkdownEditor } from '@/features/learning/components/markdown-editor-lazy';
 import { ApiError, apiClient } from '@/shared/lib/api-client';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   assignment?: AssignmentDto | null;
+  /** Yangi topshiriq uchun oldindan tanlangan mavzu (mavzu sahifasidan ochilganda). */
+  defaults?: { lessonId?: string };
 }
 
-export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) {
+export function AssignmentFormDialog({ open, onOpenChange, assignment, defaults }: Props) {
   const qc = useQueryClient();
   const isEdit = !!assignment;
 
+  /** '' — barcha guruhlar (mavzu darajasidagi topshiriq, mavzu majburiy). */
   const [groupId, setGroupId] = useState('');
   const [kind, setKind] = useState<AssignmentKind>('TASK');
   const [titleUz, setTitleUz] = useState('');
@@ -50,9 +57,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [timeLimit, setTimeLimit] = useState('30');
-  // Content binding
-  const [courseId, setCourseId] = useState('');
-  const [moduleId, setModuleId] = useState('');
+  // Kontentga bog'lash (mavzu — ixtiyoriy)
   const [lessonId, setLessonId] = useState('');
   // QUESTIONNAIRE
   const [quizId, setQuizId] = useState('');
@@ -60,35 +65,12 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
   const { data: groups } = useQuery<{ data: GroupWithTeacherDto[]; meta: { total: number } }>({
     queryKey: ['groups', 'list'],
     queryFn: () => groupsApi.list(),
-    enabled: open && !isEdit,
+    enabled: open,
   });
 
-  // U2: tanlagan guruhga biriktirilgan kurslar
-  const { data: boundCourses } = useQuery({
-    queryKey: ['groups', groupId, 'courses'],
-    queryFn: () => groupsApi.courseBindings(groupId),
-    enabled: open && !!groupId,
-  });
-
-  // Tanlagan kursning modullari
-  const { data: modules } = useQuery({
-    queryKey: ['courses', courseId, 'modules'],
-    queryFn: async () => {
-      const r = await apiClient.get<{ data: ModuleDto[] }>(`/courses/${courseId}/modules`);
-      return r.data.data;
-    },
-    enabled: open && !!courseId,
-  });
-
-  // Tanlagan kursning darslari
-  const { data: lessons } = useQuery({
-    queryKey: ['courses', courseId, 'lessons', 'all'],
-    queryFn: async () => {
-      const r = await apiClient.get<{ data: LessonDto[] }>(`/courses/${courseId}/lessons`);
-      return r.data.data;
-    },
-    enabled: open && !!courseId,
-  });
+  // Mavzular barcha guruhlarga ochiq — umumiy ro'yxatdan.
+  const { data: allLessons } = useLessons(open);
+  const lessons = (allLessons ?? []).filter((l) => !l.archivedAt || l.id === lessonId);
 
   // QUESTIONNAIRE uchun testlar — teacher own + LIBRARY
   const { data: quizzes } = useQuery({
@@ -105,7 +87,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
   useEffect(() => {
     if (open) {
       if (isEdit && assignment) {
-        setGroupId(assignment.groupId);
+        setGroupId(assignment.groupId ?? '');
         setKind(assignment.kind);
         setTitleUz(assignment.titleUz);
         setDescriptionUz(assignment.descriptionUz ?? '');
@@ -116,8 +98,6 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
         setStartsAt(assignment.startsAt ? assignment.startsAt.slice(0, 16) : '');
         setEndsAt(assignment.endsAt ? assignment.endsAt.slice(0, 16) : '');
         setTimeLimit(String(assignment.timeLimitMinutes ?? 30));
-        setCourseId(assignment.courseId ?? '');
-        setModuleId(assignment.moduleId ?? '');
         setLessonId(assignment.lessonId ?? '');
         setQuizId(assignment.quizId ?? '');
       } else {
@@ -132,12 +112,11 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
         setStartsAt('');
         setEndsAt('');
         setTimeLimit('30');
-        setCourseId('');
-        setModuleId('');
-        setLessonId('');
+        setLessonId(defaults?.lessonId ?? '');
         setQuizId('');
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isEdit, assignment]);
 
   const mut = useMutation({
@@ -148,11 +127,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
       const ends = endsAt ? new Date(endsAt).toISOString() : null;
       const limit = Number(timeLimit);
       const penalty = Number(latePenalty);
-      const bindings = {
-        courseId: courseId || null,
-        moduleId: moduleId || null,
-        lessonId: lessonId || null,
-      };
+      const bindings = { lessonId: lessonId || null };
       if (isEdit && assignment) {
         return assignmentsApi.update(assignment.id, {
           titleUz: titleUz.trim(),
@@ -169,7 +144,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
         });
       }
       return assignmentsApi.create({
-        groupId,
+        groupId: groupId || null,
         kind,
         titleUz: titleUz.trim(),
         descriptionUz: descriptionUz.trim() || null,
@@ -195,7 +170,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="eco-scroll max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Topshiriqni tahrirlash' : 'Yangi topshiriq'}</DialogTitle>
         </DialogHeader>
@@ -214,6 +189,11 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
           className="space-y-4"
           noValidate
         >
+          {isEdit && assignment ? (
+            <p className="text-sm text-muted-foreground">
+              Guruh: {assignmentAudience(assignment.groupId, groups?.data) ?? '—'}
+            </p>
+          ) : null}
           {!isEdit ? (
             <>
               <div>
@@ -223,15 +203,21 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
                   className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
                   value={groupId}
                   onChange={(e) => setGroupId(e.target.value)}
-                  required
                 >
-                  <option value="">— tanlang —</option>
+                  <option value="">{ALL_GROUPS_LABEL}</option>
                   {(groups?.data ?? []).map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.nameUz}
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {groupId
+                    ? 'Topshiriq faqat shu guruh talabalariga ko‘rinadi.'
+                    : lessonId
+                      ? 'Mavzuga biriktiriladi: barcha guruhlar (keyin qo‘shilganlari ham) ko‘radi.'
+                      : '«Barcha guruhlar» uchun mavzu tanlang yoki aniq guruhni belgilang.'}
+                </p>
               </div>
               <div>
                 <Label htmlFor="kind">Topshiriq turi</Label>
@@ -260,73 +246,30 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
           </div>
 
           <div>
-            <Label htmlFor="descriptionUz">Tavsif</Label>
-            <textarea
-              id="descriptionUz"
-              rows={4}
-              className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              value={descriptionUz}
-              onChange={(e) => setDescriptionUz(e.target.value)}
-            />
+            <Label htmlFor="descriptionUz">Topshiriq matni</Label>
+            <div className="mt-1">
+              <MarkdownEditor id="descriptionUz" images rows={8} value={descriptionUz} onChange={setDescriptionUz} />
+            </div>
           </div>
 
-          {/* U2: content binding — kurs/modul/dars tanlash */}
-          <div className="grid grid-cols-3 gap-2 rounded-lg border border-border/60 bg-secondary/30 p-3">
+          {/* Kontentga bog'lash — mavzu tanlash */}
+          <div className="rounded-lg border border-border/60 bg-secondary/30 p-3">
             <div>
-              <Label htmlFor="courseId" className="text-xs">Kurs (ixtiyoriy)</Label>
-              <select
-                id="courseId"
-                className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
-                value={courseId}
-                onChange={(e) => {
-                  setCourseId(e.target.value);
-                  setModuleId('');
-                  setLessonId('');
-                }}
-                disabled={!groupId}
-              >
-                <option value="">— yo‘q —</option>
-                {(boundCourses ?? []).map((b) => (
-                  <option key={b.courseId} value={b.courseId}>
-                    {b.course.nameUz}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="moduleId" className="text-xs">Modul (ixtiyoriy)</Label>
-              <select
-                id="moduleId"
-                className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
-                value={moduleId}
-                onChange={(e) => setModuleId(e.target.value)}
-                disabled={!courseId}
-              >
-                <option value="">— yo‘q —</option>
-                {(modules ?? []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.titleUz}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="lessonId" className="text-xs">Dars (ixtiyoriy)</Label>
+              <Label htmlFor="lessonId" className="text-xs">Mavzu (ixtiyoriy)</Label>
               <select
                 id="lessonId"
                 className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
                 value={lessonId}
                 onChange={(e) => setLessonId(e.target.value)}
-                disabled={!courseId}
               >
-                <option value="">— yo‘q —</option>
-                {(lessons ?? [])
-                  .filter((l) => !moduleId || l.moduleId === moduleId)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.orderIndex + 1}. {l.titleUz}
-                    </option>
-                  ))}
+                <option value="" disabled={isEdit && assignment?.groupId === null}>
+                  — yo‘q —
+                </option>
+                {lessons.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.orderIndex + 1}-mavzu: {l.titleUz}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -443,7 +386,7 @@ export function AssignmentFormDialog({ open, onOpenChange, assignment }: Props) 
               type="submit"
               disabled={
                 mut.isPending ||
-                (!isEdit && !groupId) ||
+                (!isEdit && !groupId && !lessonId) ||
                 !titleUz.trim() ||
                 (kind === 'QUESTIONNAIRE' && !quizId)
               }

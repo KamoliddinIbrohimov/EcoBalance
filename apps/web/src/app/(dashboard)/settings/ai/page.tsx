@@ -9,14 +9,17 @@ import {
   Cpu,
   Key,
   Loader2,
+  Lock,
   MessageSquare,
-  Save,
+  Plus,
   ShieldAlert,
+  Trash2,
   Users2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
+import { errorText } from '@/features/assistant/api';
 import {
   useAiSettings,
   useUpdateAiSettings,
@@ -25,10 +28,10 @@ import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
+import { ConfirmDialog } from '@/shared/components/ui/confirm-dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { UnderDevelopment } from '@/shared/components/layout/under-development';
-import type { ApiError } from '@/shared/lib/api-client';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { useAuthStore } from '@/shared/stores/auth-store';
 
@@ -42,18 +45,8 @@ export default function AiSettingsPage() {
   const update = useUpdateAiSettings();
 
   const [apiKey, setApiKey] = useState('');
-  const [model, setModel] = useState('');
-  const [maxTokens, setMaxTokens] = useState<number>(1024);
-  const [systemPrompt, setSystemPrompt] = useState('');
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (!data) return;
-    setApiKey('');
-    setModel(data.config.model);
-    setMaxTokens(data.config.maxTokens);
-    setSystemPrompt(data.config.systemPrompt ?? '');
-  }, [data]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   if (!canManage) {
     return (
@@ -65,22 +58,19 @@ export default function AiSettingsPage() {
     return <Card className="p-8 text-center text-sm text-muted-foreground">Yuklanmoqda…</Card>;
   }
 
-  const err = update.error as ApiError | undefined;
+  const err = update.error;
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(false);
+    const key = apiKey.trim();
+    if (!key) return;
+    setNotice(null);
     update.mutate(
-      {
-        aiApiKey: apiKey.trim() || undefined,
-        aiModel: model.trim() || undefined,
-        aiMaxTokens: maxTokens || undefined,
-        aiSystemPrompt: systemPrompt.trim() || undefined,
-      },
+      { aiApiKey: key },
       {
         onSuccess: () => {
-          setSaved(true);
           setApiKey('');
+          setNotice('API kalit qo‘shildi va ishga tushdi.');
         },
       },
     );
@@ -106,7 +96,7 @@ export default function AiSettingsPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">AI sozlamalari</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Chatbot API kaliti, model va tizim promptni boshqarish.
+              PedResearch Lab AI uchun API kalit va foydalanish statistikasi.
             </p>
           </div>
         </div>
@@ -166,17 +156,17 @@ export default function AiSettingsPage() {
         </Card>
       </div>
 
-      {/* Konfiguratsiya */}
+      {/* API kalit */}
       <Card className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             <Key className="h-4 w-4" />
-            Konfiguratsiya
+            Anthropic API kaliti
           </h2>
           {data.config.apiKeySet ? (
             <Badge variant="default" className="gap-1">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Faol
+              Saqlangan
             </Badge>
           ) : (
             <Badge variant="destructive" className="gap-1">
@@ -188,92 +178,86 @@ export default function AiSettingsPage() {
 
         {err ? (
           <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{err.message}</AlertDescription>
+            <AlertDescription>{errorText(err)}</AlertDescription>
           </Alert>
         ) : null}
-        {saved ? (
+        {notice ? (
           <Alert className="mb-4 border-primary/40 bg-primary/5">
-            <AlertDescription className="text-primary">
-              Sozlamalar saqlandi. Yangi API kalit darrov ishga tushadi.
-            </AlertDescription>
+            <AlertDescription className="text-primary">{notice}</AlertDescription>
           </Alert>
         ) : null}
 
-        <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <Label htmlFor="aiApiKey">Anthropic API kaliti</Label>
-            <Input
-              id="aiApiKey"
-              type="password"
-              placeholder={data.config.apiKey ?? 'sk-ant-api03-...'}
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              autoComplete="off"
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {data.config.apiKey
-                ? `Joriy kalit: ${data.config.apiKey}. Almashtirmoqchi bo'lsangiz yangi kalit kiriting.`
-                : "Kalitni https://console.anthropic.com/ dan oling va kiriting."}
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="aiModel">Model</Label>
-              <Input
-                id="aiModel"
-                placeholder="claude-sonnet-4-5"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Masalan: claude-sonnet-4-5, claude-opus-4-7, claude-haiku-4-5
-              </p>
+        {data.config.apiKeySet ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/40 p-4 sm:flex-row sm:items-center">
+            <Lock className="h-5 w-5 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-mono text-sm text-foreground" aria-label="Yashirin API kalit">
+                {data.config.apiKey ?? '••••••••••••••••'}
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {data.config.apiKeySource === 'env'
+                  ? 'Server sozlamasida (.env) saqlangan — bu yerdan o‘chirib bo‘lmaydi.'
+                  : 'Shifrlangan holda saqlangan. Kalitni ko‘rib bo‘lmaydi, faqat o‘chirish mumkin.'}
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="aiMaxTokens">Javob uchun max tokenlar</Label>
+            {data.config.apiKeySource === 'db' ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={update.isPending}
+                onClick={() => setConfirmRemove(true)}
+              >
+                {update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                O&apos;chirish
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <form onSubmit={onAdd} className="space-y-2" noValidate>
+            <Label htmlFor="aiApiKey">Yangi kalit</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                id="aiMaxTokens"
-                type="number"
-                min={64}
-                max={64000}
-                value={maxTokens}
-                onChange={(e) => setMaxTokens(Number(e.target.value))}
+                id="aiApiKey"
+                type="password"
+                placeholder="sk-ant-api03-..."
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                autoComplete="off"
+                className="font-mono"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Odatiy: 1024. Uzun javoblar uchun 4096 gacha oshiring.
-              </p>
+              <Button type="submit" className="shrink-0" disabled={update.isPending || !apiKey.trim()}>
+                {update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                Qo&apos;shish
+              </Button>
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="aiSystemPrompt">Maxsus tizim prompt (ixtiyoriy)</Label>
-            <textarea
-              id="aiSystemPrompt"
-              rows={4}
-              className="flex w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              placeholder="Bo'sh qoldirsangiz — default strict prompt (faqat kurs materiallariga oid javob)."
-              value={systemPrompt}
-              onChange={(e) => setSystemPrompt(e.target.value)}
-            />
             <p className="text-[11px] text-muted-foreground">
-              Bo&apos;sh bo&apos;lsa: chatbot faqat platformadagi kurs materiallariga oid savolga
-              javob beradi. Mavzudan tashqari savolga ogohlantirish qaytaradi.
+              Kalitni console.anthropic.com dan oling. Saqlashdan oldin kalit ishlashi tekshiriladi.
             </p>
-          </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" disabled={update.isPending}>
-              {update.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Sozlamalarni saqlash
-            </Button>
-          </div>
-        </form>
+          </form>
+        )}
       </Card>
+
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title="API kalitni o‘chirasizmi?"
+        description="Kalit o‘chirilgach, PedResearch Lab AI yangi kalit qo‘shilguncha ishlamaydi."
+        confirmLabel="Ha, o‘chirish"
+        loading={update.isPending}
+        onConfirm={() => {
+          setNotice(null);
+          update.mutate(
+            { removeApiKey: true },
+            {
+              onSuccess: () => {
+                setConfirmRemove(false);
+                setNotice('API kalit o‘chirildi.');
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { homeMediaApi, type HomeMediaCardKey } from './home-media-api';
 
 const KEY = ['platform-settings', 'home-media'] as const;
 
-/** Yuklangan rasm manzillari — barcha kirgan foydalanuvchilar o'qiy oladi (yuklash faqat SUPER_ADMIN). */
+/** Yuklangan rasm manzillari — barcha kirgan foydalanuvchilar o'qiy oladi (yuklash faqat o'qituvchi). */
 export function useHomeMedia() {
   return useQuery({
     queryKey: KEY,

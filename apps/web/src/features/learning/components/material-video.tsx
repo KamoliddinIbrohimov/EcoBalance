@@ -3,13 +3,13 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { materialsApi, type CourseMaterialDto } from '@/features/learning/api/materials-api';
+import { materialsApi, type LessonMaterialDto } from '@/features/learning/api/materials-api';
 
 /**
- * Video materialni dars sahifasining o'zida o'ynatadi. Imzolangan URL 5 daqiqada
+ * Video materialni mavzu sahifasining o'zida o'ynatadi. Imzolangan URL 5 daqiqada
  * eskiradi — pauzadan keyin so'rov yiqilsa, yangi URL olib shu joydan davom etadi.
  */
-export function MaterialVideo({ material }: { material: CourseMaterialDto }) {
+export function MaterialVideo({ material }: { material: LessonMaterialDto }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);

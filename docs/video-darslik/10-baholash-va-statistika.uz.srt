@@ -1,0 +1,40 @@
+1
+00:00:03,200 --> 00:00:06,800
+Topshiriqlar ro'yxatida «Baholash» ni bosing — o'quvchilar ishlari ochiladi.
+
+2
+00:00:06,800 --> 00:00:10,399
+Javobni o'qing va kerakli ish yonidagi «Baholash» ni bosing.
+
+3
+00:00:10,399 --> 00:00:13,999
+0 dan 100 gacha ball kiriting.
+
+4
+00:00:13,999 --> 00:00:17,599
+Izoh yozing va «Saqlash» ni bosing.
+
+5
+00:00:17,599 --> 00:00:20,999
+Baho saqlandi. Ishni qaytarish yoki qayta baholash mumkin.
+
+6
+00:00:20,999 --> 00:00:24,599
+Oynani yoping — ro'yxatda topshirilgan ishlar soni ko'rinadi.
+
+7
+00:00:24,599 --> 00:00:28,199
+Umumiy ko'rinish uchun «Statistika» ni oching.
+
+8
+00:00:28,199 --> 00:00:31,799
+Guruh kartasi: progress, o'rtacha ball, tekshiruvdagi ishlar.
+
+9
+00:00:31,799 --> 00:00:35,399
+O'quvchilar jadvalida — progress va topshiriqlar bo'yicha o'rtacha ball.
+
+10
+00:00:35,399 --> 00:00:38,799
+O'quvchi kartasi: o'tilgan darslar, baholar va faollik.
+

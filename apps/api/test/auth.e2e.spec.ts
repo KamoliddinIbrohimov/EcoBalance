@@ -30,7 +30,7 @@ describe('auth', () => {
     const { data } = res.body;
     expect(data).toMatchObject({ tokenType: 'Bearer', expiresIn: 900 });
     expect(data.refreshToken).toBeUndefined();
-    expect(data.user).toMatchObject({ email: ADMIN.email, roles: ['SUPER_ADMIN'], mustChangePassword: false });
+    expect(data.user).toMatchObject({ email: ADMIN.email, roles: ['TEACHER'], mustChangePassword: false });
     expect(data.user.permissions).toContain('users.read');
     const cookie = ([] as string[]).concat(res.headers['set-cookie']).join(';');
     expect(cookie).toMatch(/refresh_token=.+HttpOnly/);

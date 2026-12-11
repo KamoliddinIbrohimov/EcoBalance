@@ -13,32 +13,17 @@ import { ReleasesService } from './releases.service';
 
 const Id = (name = 'id') => Param(name, ParseUUIDPipe);
 
-/** Guruh kontenti: biriktirilgan kurslar, testlar va dars ochilishlari. */
+/**
+ * Guruh kontenti: biriktirilgan testlar va mavzu/bo'lim ochilishlari.
+ * Mavzular barcha guruhlarga ochiq — kurs biriktirish yo'q.
+ */
 @Controller('groups/:id')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class GroupContentController {
   constructor(
     private readonly bindings: BindingsService,
     private readonly releases: ReleasesService,
   ) {}
-
-  // ---- Kurslar ----
-
-  @Get('courses')
-  courses(@Id() id: string, @CurrentActor() actor: Actor) {
-    return this.bindings.courses(id, actor);
-  }
-
-  @Post('courses/:courseId')
-  bindCourse(@Id() id: string, @Id('courseId') courseId: string, @CurrentActor() actor: Actor) {
-    return this.bindings.bindCourse(id, courseId, actor);
-  }
-
-  @Delete('courses/:courseId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async unbindCourse(@Id() id: string, @Id('courseId') courseId: string, @CurrentActor() actor: Actor) {
-    await this.bindings.unbindCourse(id, courseId, actor);
-  }
 
   // ---- Testlar ----
 

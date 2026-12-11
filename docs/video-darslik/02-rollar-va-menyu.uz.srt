@@ -1,0 +1,44 @@
+1
+00:00:03,200 --> 00:00:06,600
+Kirish sahifasini oching va emailni kiriting.
+
+2
+00:00:06,600 --> 00:00:10,000
+Parolni kiriting va «Kirish» tugmasini bosing.
+
+3
+00:00:10,000 --> 00:00:13,399
+Administrator barcha bo'limlarni ko'radi: foydalanuvchilar, guruhlar, ta'lim, statistika, sozlamalar.
+
+4
+00:00:13,399 --> 00:00:16,799
+«Foydalanuvchilar» — akkauntlarni yaratish va boshqarish.
+
+5
+00:00:16,799 --> 00:00:20,199
+«Guruhlar» — sinflar va ularga biriktirilgan o'qituvchilar.
+
+6
+00:00:20,199 --> 00:00:23,599
+«Statistika» — guruhlar bo'yicha progress va natijalar.
+
+7
+00:00:23,599 --> 00:00:26,999
+O'qituvchi o'z emaili va paroli bilan kiradi.
+
+8
+00:00:26,999 --> 00:00:30,399
+O'qituvchida menyu qisqaroq: guruhlar, ta'lim, topshiriqlar, testlar, statistika.
+
+9
+00:00:30,399 --> 00:00:33,799
+«Ta'lim» bo'limida o'qituvchining kurslari va darslari joylashgan.
+
+10
+00:00:33,799 --> 00:00:37,199
+O'quvchi ham shunday kiradi — email va parol bilan.
+
+11
+00:00:37,199 --> 00:00:40,599
+O'quvchida eng sodda menyu: darslar, topshiriqlar, testlar, natijalar.
+

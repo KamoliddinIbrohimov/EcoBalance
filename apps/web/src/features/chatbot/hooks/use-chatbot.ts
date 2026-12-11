@@ -1,13 +1,8 @@
 'use client';
 
-import type {
-  AiConversationDetailDto,
-  ConversationQuery,
-  CreateConversationInput,
-  SendMessageInput,
-  SendMessageResponse,
-} from '@eco/shared';
+import type { ConversationQuery, CreateConversationInput } from '@eco/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { chatbotApi } from '../api/chatbot-api';
 
@@ -50,36 +45,17 @@ export function useRemoveConversation() {
   });
 }
 
-/**
- * Sends a message and optimistically appends both the user prompt and the
- * assistant reply to the cached conversation detail so the UI never blinks
- * when the request resolves.
- */
-export function useSendMessage() {
+/** Oqimli javob tugagach suhbat ro'yxati va tafsilotini serverdan qayta oladi. */
+export function useRefreshConversations() {
   const qc = useQueryClient();
-  return useMutation<
-    SendMessageResponse,
-    Error,
-    { conversationId: string | null; input: SendMessageInput }
-  >({
-    mutationFn: ({ conversationId, input }) => chatbotApi.sendMessage(conversationId, input),
-    onSuccess: (result) => {
-      const conversationId = result.conversation.id;
-      qc.setQueryData<AiConversationDetailDto | undefined>(
-        [...CONVERSATIONS_KEY, 'detail', conversationId],
-        (previous) => {
-          const base = previous ?? {
-            ...result.conversation,
-            messages: [],
-          };
-          return {
-            ...base,
-            ...result.conversation,
-            messages: [...base.messages, result.userMessage, result.assistantMessage],
-          };
-        },
-      );
-      void qc.invalidateQueries({ queryKey: [...CONVERSATIONS_KEY, 'list'] });
-    },
-  });
+  return useCallback(
+    (conversationId?: string | null) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: [...CONVERSATIONS_KEY, 'list'] }),
+        conversationId
+          ? qc.invalidateQueries({ queryKey: [...CONVERSATIONS_KEY, 'detail', conversationId] })
+          : Promise.resolve(),
+      ]),
+    [qc],
+  );
 }

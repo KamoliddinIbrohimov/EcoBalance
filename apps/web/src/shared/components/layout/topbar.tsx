@@ -34,6 +34,7 @@ import { formatDateTime } from '@/shared/lib/format-date';
 import { useAuthStore } from '@/shared/stores/auth-store';
 import { LanguageSwitcher } from './language-switcher';
 import { MobileSidebar } from './mobile-sidebar';
+import { ThemeToggle } from './theme-toggle';
 
 export function Topbar() {
   const t = useTranslations('topbar');
@@ -51,6 +52,7 @@ export function Topbar() {
 
       <div className="ml-auto flex items-center gap-2 md:gap-3">
         <LanguageSwitcher />
+        <ThemeToggle />
         <NotificationsBell />
         <WeatherWidget />
 

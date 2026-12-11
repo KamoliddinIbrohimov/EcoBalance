@@ -116,7 +116,7 @@ export class AuthController {
   @AllowWithTempPassword()
   @Get('me')
   me(@CurrentActor() actor: Actor) {
-    return this.auth.profile(actor.id);
+    return this.auth.profile(actor.id, !!actor.preview);
   }
 
   @Patch('me')

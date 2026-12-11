@@ -42,7 +42,7 @@ interface Props {
 
 export function GroupFormDialog({ open, onOpenChange, group }: Props) {
   const qc = useQueryClient();
-  const isSuperAdmin = useAuthStore((s) => s.user?.roles.includes('SUPER_ADMIN') ?? false);
+  const isTeacher = useAuthStore((s) => s.user?.roles.includes('TEACHER') ?? false);
   const isEdit = !!group;
 
   const schema = isEdit ? updateGroupSchema : createGroupSchema;
@@ -75,7 +75,7 @@ export function GroupFormDialog({ open, onOpenChange, group }: Props) {
     }
   }, [open, isEdit, group, form]);
 
-  // Faqat SUPER_ADMIN uchun: TEACHER ro'yxatini olib keladi
+  // Guruhni boshqa o'qituvchiga biriktirish uchun ro'yxat (ko'rsatilmasa — o'ziga)
   const { data: teachers } = useQuery({
     queryKey: ['users', 'teachers'],
     queryFn: async () => {
@@ -84,7 +84,7 @@ export function GroupFormDialog({ open, onOpenChange, group }: Props) {
       });
       return res.data.data;
     },
-    enabled: open && !isEdit && isSuperAdmin,
+    enabled: open && !isEdit && isTeacher,
   });
 
   const mut = useMutation({
@@ -139,16 +139,16 @@ export function GroupFormDialog({ open, onOpenChange, group }: Props) {
             />
           </div>
 
-          {!isEdit && isSuperAdmin ? (
+          {!isEdit && isTeacher && (teachers?.length ?? 0) > 1 ? (
             <div>
               <Label htmlFor="teacherId">O&apos;qituvchi</Label>
               <select
                 id="teacherId"
                 className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-                {...form.register('teacherId')}
+                {...form.register('teacherId', { setValueAs: (v: string) => v || undefined })}
                 defaultValue=""
               >
-                <option value="">— tanlang —</option>
+                <option value="">— o‘zim —</option>
                 {(teachers ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.firstName} {t.lastName} ({t.email})

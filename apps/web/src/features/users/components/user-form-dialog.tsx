@@ -74,9 +74,7 @@ export function UserFormDialog({ open, onOpenChange, user }: UserFormDialogProps
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const { data: allRoles } = useRolesOptions();
-  // SUPER_ADMIN tanlanmasin — tizimda faqat bitta bo'ladi va DB trigger
-  // ushlab oladi; UI'da ko'rsatish ham mantiqsiz.
-  const roles = (allRoles ?? []).filter((r) => r.slug !== 'SUPER_ADMIN');
+  const roles = allRoles ?? [];
   const { data: tree } = useOrganizationsTree();
   const create = useCreateUser();
   const update = useUpdateUser();

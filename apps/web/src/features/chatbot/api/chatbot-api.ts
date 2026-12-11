@@ -3,8 +3,6 @@ import type {
   AiConversationSummaryDto,
   ConversationQuery,
   CreateConversationInput,
-  SendMessageInput,
-  SendMessageResponse,
 } from '@eco/shared';
 
 import type { PaginatedResult } from '@/features/users/api/users-api';
@@ -22,6 +20,7 @@ function toQueryParams<T extends object>(query: Partial<T>) {
   return params;
 }
 
+/** Suhbatlar ro'yxati va tafsiloti. Xabar yuborish — `streamAssistant` (features/assistant/api). */
 export const chatbotApi = {
   async listConversations(
     query: Partial<ConversationQuery>,
@@ -50,23 +49,5 @@ export const chatbotApi = {
 
   async removeConversation(id: string): Promise<void> {
     await apiClient.delete(`/chatbot/conversations/${id}`);
-  },
-
-  async sendMessage(
-    conversationId: string | null,
-    input: SendMessageInput,
-  ): Promise<SendMessageResponse> {
-    if (conversationId) {
-      const { data } = await apiClient.post<Envelope<SendMessageResponse>>(
-        `/chatbot/conversations/${conversationId}/messages`,
-        input,
-      );
-      return data.data;
-    }
-    const { data } = await apiClient.post<Envelope<SendMessageResponse>>(
-      '/chatbot/messages',
-      input,
-    );
-    return data.data;
   },
 };

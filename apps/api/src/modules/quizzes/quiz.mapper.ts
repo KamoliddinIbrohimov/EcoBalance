@@ -29,7 +29,6 @@ export const QUIZ_DETAIL_SELECT = {
       id: true,
       titleUz: true,
       orderIndex: true,
-      course: { select: { id: true, slug: true, nameUz: true } },
     },
   },
 } satisfies Prisma.QuizSelect;
@@ -93,8 +92,8 @@ export function toSummaryDto(row: QuizSummaryRow): QuizSummaryDto {
 
 export function toLessonContext(row: QuizDetailRow) {
   if (!row.lesson) return null;
-  const { id, titleUz, orderIndex, course } = row.lesson;
-  return { id, titleUz, orderIndex, course: { id: course.id, slug: course.slug, nameUz: course.nameUz } };
+  const { id, titleUz, orderIndex } = row.lesson;
+  return { id, titleUz, orderIndex };
 }
 
 export function toAdminQuestionDto(row: QuestionRow): QuizQuestionAdminDto {

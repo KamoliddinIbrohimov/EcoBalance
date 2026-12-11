@@ -84,10 +84,13 @@
     "statistics": "Statistics",
     "myStats": "My results",
     "teacher": "Home",
+    "questions": "PedResearch Lab chat",
+    "studentPreview": "Student view",
+    "aiAgent": "AI agent",
     "learning": "Education (E-learning)",
     "learningPreschool": "Preschool education",
     "learningSchool": "School",
-    "learningHigher": "Higher education",
+    "learningHigher": "Lessons",
     "videoLessons": "Video lessons",
     "learningReserved": "Other (coming soon)",
     "chatbot": "AI Chatbot",
@@ -131,24 +134,53 @@
     },
     "eduCard": {
       "title": "Education & e-learning",
-      "description": "Courses, lessons and teaching materials for higher education.",
-      "cta": "Go to courses",
-      "chipLevels": "{value} levels",
-      "chipCourses": "{value} courses",
-      "chipLessons": "{value} lessons"
+      "description": "Ecology topics, video lessons and teaching materials.",
+      "cta": "Go to lessons",
+      "chipLessons": "{value} topics",
+      "chipVideos": "{value} videos"
     },
     "modulesTitle": "Management modules",
     "modules": {
-      "teacherPanel": { "title": "My dashboard", "description": "Groups and unreviewed assignments" },
-      "studentPanel": { "title": "My learning", "description": "Progress and deadlines" },
-      "courses": { "title": "Courses", "description": "Lessons and materials" },
-      "myStats": { "title": "My results", "description": "Scores and progress" },
-      "users": { "title": "Users", "description": "Teachers and students, roles" },
-      "groups": { "title": "Groups", "description": "Group composition and planning" },
-      "assignments": { "title": "Assignments", "description": "Give and review" },
-      "quizzes": { "title": "Ecological tests", "description": "Knowledge assessment" },
-      "stats": { "title": "Statistics", "description": "Progress and average scores" },
-      "chatbot": { "title": "AI Chatbot", "description": "Quick answers to questions" }
+      "teacherPanel": {
+        "title": "My dashboard",
+        "description": "Groups and unreviewed assignments"
+      },
+      "studentPanel": {
+        "title": "My learning",
+        "description": "Progress and deadlines"
+      },
+      "lessons": {
+        "title": "Lessons",
+        "description": "Topics and materials"
+      },
+      "myStats": {
+        "title": "My results",
+        "description": "Scores and progress"
+      },
+      "users": {
+        "title": "Users",
+        "description": "Teachers and students, roles"
+      },
+      "groups": {
+        "title": "Groups",
+        "description": "Group composition and planning"
+      },
+      "assignments": {
+        "title": "Assignments",
+        "description": "Give and review"
+      },
+      "quizzes": {
+        "title": "Ecological tests",
+        "description": "Knowledge assessment"
+      },
+      "stats": {
+        "title": "Statistics",
+        "description": "Progress and average scores"
+      },
+      "chatbot": {
+        "title": "PedResearch Lab chat",
+        "description": "Student questions and the AI helper in one place"
+      }
     },
     "changeImage": "Change image",
     "imageUploadHint": "JPG, PNG or WebP, up to 5 MB",
@@ -177,35 +209,169 @@
     "title": "This section is under development",
     "description": "This module isn't ready yet. It'll be available soon.",
     "path": "Page path",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "loading": "Loading…",
+    "offlineTitle": "Can’t reach the server",
+    "offlineText": "We couldn’t load your data. Check your connection and reload the page.",
+    "retry": "Try again"
   },
   "learning": {
-    "allCourses": "All courses",
     "manage": "Manage",
     "editMode": "Edit",
     "viewMode": "View mode",
-    "newCourse": "New course",
-    "newLesson": "New lesson",
-    "courseSettings": "Course settings",
-    "searchPlaceholder": "Search courses by name…",
-    "noCoursesForLevel": "No courses in this section yet.",
-    "noSearchMatches": "No courses match your search.",
-    "coursesLabel": "Courses",
-    "lessonsLabel": "Lessons",
-    "materialsLabel": "Course materials",
-    "lessonMaterialsLabel": "Files for this lesson",
-    "noLessonsYet": "No lessons in this course yet.",
+    "newLesson": "New topic",
+    "lessonsLabel": "Topics",
+    "materialsLabel": "Topic files",
+    "lessonMaterialsLabel": "Files for this topic",
     "noMaterialsYet": "No materials uploaded yet.",
     "draft": "Draft",
     "published": "Published",
-    "lessonsCount": "{count} lessons",
+    "lessonsCount": "{count} topics",
     "loading": "Loading…",
-    "courseNotFound": "Course not found.",
-    "lessonNotFound": "Lesson not found.",
+    "lessonNotFound": "Topic not found.",
     "objective": "Objective",
     "equipment": "Equipment",
     "theory": "Theory",
     "practice": "Practice tasks",
-    "lessonNumber": "Lesson {n}"
+    "lessonNumber": "Topic {n}"
+  },
+  "landing": {
+    "meta": {
+      "title": "A source for ecology lessons",
+      "description": "PedResearch Lab — ecology for university students: video and hologram lessons, interactive tasks, diagnostic tests."
+    },
+    "nav": {
+      "home": "Home",
+      "topics": "Topics",
+      "lessons": "Lessons",
+      "teachers": "Teachers",
+      "roles": "Who it’s for",
+      "login": "Sign in",
+      "brandSub": "Ecology platform",
+      "language": "Language",
+      "light": "Light mode",
+      "dark": "Dark mode",
+      "menu": "Menu"
+    },
+    "hero": {
+      "title1": "Learn ecology,",
+      "titleAccent": "protect nature",
+      "lead": "Interactive lessons, video and hologram materials, hands-on tasks — towards a sustainable future.",
+      "ctaStart": "Get started",
+      "ctaMore": "Learn more",
+      "note": "Your teacher gives you a login and password",
+      "badgeVideo": "Video lessons",
+      "badgeAi": "PedResearch Lab AI",
+      "chipAtm": "Atmosphere",
+      "chipBio": "Biosphere",
+      "chipHyd": "Hydrosphere"
+    },
+    "cards": {
+      "interactive": {
+        "title": "Interactive lessons",
+        "text": "Modern, engaging and practical ecology lessons."
+      },
+      "video": {
+        "title": "Video materials",
+        "text": "Clear, visual explanations — including hologram videos."
+      },
+      "tests": {
+        "title": "Tests and tasks",
+        "text": "Reinforce what you learn and track your results."
+      },
+      "ai": {
+        "title": "PedResearch Lab AI and teacher",
+        "text": "Got a question? The AI explains, or ask your teacher."
+      }
+    },
+    "modules": {
+      "title": "Topics and modules",
+      "lead": "Study lessons on the key areas of ecology.",
+      "more": "View lessons",
+      "items": [
+        {
+          "name": "Air and atmosphere",
+          "text": "Air quality, noise and monitoring the urban environment."
+        },
+        {
+          "name": "Water resources",
+          "text": "Why water matters, how to protect and use it wisely."
+        },
+        {
+          "name": "Soil protection",
+          "text": "Soil is a living system: fertility and how to preserve it."
+        },
+        {
+          "name": "Biodiversity",
+          "text": "Plant and animal life and how to protect it."
+        },
+        {
+          "name": "Aral Sea region",
+          "text": "Causes and consequences of the Aral disaster, and today’s recovery."
+        },
+        {
+          "name": "Forests and reserves",
+          "text": "Vegetation cover, national parks and nature reserves."
+        }
+      ]
+    },
+    "stats": {
+      "title": "The platform in numbers",
+      "lessons": "topics",
+      "videos": "{n, plural, one {video lesson} other {video lessons}}",
+      "videosSub": "narrated and subtitled",
+      "materials": "{n, plural, one {learning material} other {learning materials}}",
+      "materialsSub": "lectures and worksheets",
+      "interactive": "{n, plural, one {interactive task} other {interactive tasks}}",
+      "interactiveSub": "on campus ecology"
+    },
+    "courses": {
+      "kicker": "Lessons",
+      "title": "Ecology topics",
+      "lead": "Each topic combines theory, a video lesson, tasks and a test. Topic titles are in Uzbek.",
+      "lessons": "{n} topics",
+      "videos": "{n} videos",
+      "range": "Topics {from}–{to}",
+      "loading": "Loading…",
+      "empty": "The topic list could not be loaded right now.",
+      "hasVideo": "Has a video lesson",
+      "scroll": "Swipe through topics"
+    },
+    "teachers": {
+      "kicker": "Teachers",
+      "title": "The teachers behind the lessons",
+      "lead": "Authors of the lessons and materials on the platform.",
+      "emptyTitle": "Teacher profiles are coming soon",
+      "emptyText": "Photos, positions and short bios of the teachers will appear here."
+    },
+    "roles": {
+      "kicker": "Who it's for",
+      "title": "Two roles — one learning process",
+      "student": {
+        "title": "Student",
+        "points": [
+          "Theory, video, tasks and tests in one place",
+          "Submit tasks and tests online",
+          "Track your own progress"
+        ]
+      },
+      "teacher": {
+        "title": "Teacher",
+        "points": [
+          "Create students and groups, assign topics",
+          "Review and grade tasks",
+          "Group results and reports"
+        ]
+      }
+    },
+    "cta": {
+      "title": "The nature lesson is starting",
+      "text": "Your teacher provides the login and password.",
+      "button": "Sign in to the platform"
+    },
+    "footer": {
+      "tagline": "Platform for environmental education and pedagogical research",
+      "credits": "Photos: Wikimedia Commons — NASA, Z3lvs, P. Kratochvil, J. Severns (free licence); C. Brundani (CC BY-SA 2.0), A. Zwegers (CC BY 2.0), kallerna (CC BY-SA 3.0). Nature photos: Pexels — Armin Rimoldi, Kelly L and others (free license)."
+    }
   }
 }

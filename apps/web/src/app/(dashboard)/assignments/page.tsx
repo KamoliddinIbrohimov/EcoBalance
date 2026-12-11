@@ -15,10 +15,11 @@ import {
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { assignmentsApi } from '@/features/assignments/api/assignments-api';
+import { assignmentAudience, assignmentsApi } from '@/features/assignments/api/assignments-api';
 import { AssignmentFormDialog } from '@/features/assignments/components/assignment-form-dialog';
 import { AssignmentGradeDialog } from '@/features/assignments/components/assignment-grade-dialog';
 import { AssignmentSubmitDialog } from '@/features/assignments/components/assignment-submit-dialog';
+import { groupsApi } from '@/features/groups/api/groups-api';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
@@ -32,7 +33,7 @@ export default function AssignmentsPage() {
   const canManage = useAuthStore((s) => s.hasPermission(PERMISSION.ASSIGNMENTS_MANAGE));
   const canSubmit = useAuthStore((s) => s.hasPermission(PERMISSION.ASSIGNMENTS_SUBMIT));
   const isTeacherOrSA =
-    user?.roles?.some((r) => r === 'SUPER_ADMIN' || r === 'TEACHER') ?? false;
+    user?.roles?.includes('TEACHER') ?? false;
 
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AssignmentDto | null>(null);
@@ -43,6 +44,12 @@ export default function AssignmentsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['assignments', 'list'],
     queryFn: () => assignmentsApi.list(),
+  });
+
+  const { data: groups } = useQuery({
+    queryKey: ['groups', 'list'],
+    queryFn: () => groupsApi.list(),
+    enabled: isTeacherOrSA,
   });
 
   // U3: STUDENT uchun har topshiriqning my-submission statusini olib keltiramiz
@@ -164,6 +171,9 @@ export default function AssignmentsPage() {
                       <Badge variant="outline">Muddat belgilanmagan</Badge>
                     )}
                     <Badge variant="secondary">Maks ball: {a.maxScore}</Badge>
+                    {isTeacherOrSA && assignmentAudience(a.groupId, groups?.data) ? (
+                      <Badge variant="outline">Guruh: {assignmentAudience(a.groupId, groups?.data)}</Badge>
+                    ) : null}
                     {isTeacherOrSA ? (
                       <Badge variant="secondary">{a.submissionCount} topshirgan</Badge>
                     ) : null}

@@ -3,7 +3,7 @@ import type { GroupMemberDto } from '@eco/shared';
 
 import { AuditService } from '../../infra/audit.service';
 import { PrismaService, isUniqueViolation } from '../../infra/prisma.service';
-import { type Actor, type ClientInfo, isAdmin } from '../auth/actor';
+import { type Actor, type ClientInfo, isTeacher } from '../auth/actor';
 import { GroupAccess } from './group-access.service';
 
 const STUDENT_SELECT = { id: true, firstName: true, lastName: true, email: true, isActive: true } as const;
@@ -39,7 +39,7 @@ export class MembersService {
       where: {
         id: studentId,
         roles: { some: { role: { slug: 'STUDENT' } } },
-        createdById: isAdmin(actor) ? undefined : actor.id,
+        createdById: isTeacher(actor) ? undefined : actor.id,
       },
       select: STUDENT_SELECT,
     });

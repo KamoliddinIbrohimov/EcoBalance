@@ -29,7 +29,14 @@ interface AuthState {
   hasPermission: (perm: string) => boolean;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+function checks(user: AuthUser | null): Pick<AuthState, 'hasRole' | 'hasPermission'> {
+  return {
+    hasRole: (role) => user?.roles.includes(role) ?? false,
+    hasPermission: (perm) => user?.permissions.includes(perm) ?? false,
+  };
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   expiresAt: null,
   user: null,
@@ -38,12 +45,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setAccessToken: (token, expiresIn) =>
     set({ accessToken: token, expiresAt: Date.now() + expiresIn * 1000 }),
 
-  setUser: (user) => set({ user }),
+  // Tekshiruv funksiyalari foydalanuvchi bilan birga yangilanadi: `useAuthStore((s) => s.hasPermission)`
+  // ga obuna bo'lgan sahifalar foydalanuvchi yuklanganda darhol qayta chiziladi.
+  setUser: (user) => set({ user, ...checks(user) }),
 
   hydrate: () => set({ hydrated: true }),
 
-  clear: () => set({ accessToken: null, expiresAt: null, user: null }),
+  clear: () => set({ accessToken: null, expiresAt: null, user: null, ...checks(null) }),
 
-  hasRole: (role) => get().user?.roles.includes(role) ?? false,
-  hasPermission: (perm) => get().user?.permissions.includes(perm) ?? false,
+  ...checks(null),
 }));

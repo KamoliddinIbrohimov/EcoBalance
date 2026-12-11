@@ -1,0 +1,24 @@
+1
+00:00:03,200 --> 00:00:06,600
+«Foydalanuvchilar» bo'limida «Foydalanuvchi qo'shish» tugmasini bosing.
+
+2
+00:00:06,600 --> 00:00:13,799
+Ism va familiyani kiriting.
+
+3
+00:00:13,799 --> 00:00:18,599
+Email manzilini yozing — u tizimga kirish logini bo'ladi.
+
+4
+00:00:18,599 --> 00:00:22,199
+Vaqtinchalik parol bering: kamida 10 belgi, katta, kichik harf va raqam.
+
+5
+00:00:22,199 --> 00:00:25,599
+Rolni tanlang: O'qituvchi yoki O'quvchi, so'ng «Yaratish» ni bosing.
+
+6
+00:00:25,599 --> 00:00:28,999
+Yangi foydalanuvchi ro'yxatning eng tepasida paydo bo'ladi.
+

@@ -1,0 +1,56 @@
+1
+00:00:03,200 --> 00:00:06,600
+«Ta'lim — boshqaruv» da «Yangi kurs» ni bosing: nom, daraja, tavsif, «Nashr etilgan» — va «Yaratish».
+
+2
+00:00:06,600 --> 00:00:10,000
+Yangi kurs kurslar ro'yxatida paydo bo'ldi.
+
+3
+00:00:10,000 --> 00:00:15,999
+«Darslar» blokida kerakli kursni tanlang.
+
+4
+00:00:15,999 --> 00:00:19,399
+Yangi kursda hozircha modul ham, dars ham yo'q.
+
+5
+00:00:19,399 --> 00:00:24,199
+«Modullar» blokida «Yangi modul» ni bosib, nomini kiriting.
+
+6
+00:00:24,199 --> 00:00:27,799
+Modul yaratildi.
+
+7
+00:00:27,799 --> 00:00:31,399
+«Yangi dars» ni bosing.
+
+8
+00:00:31,399 --> 00:00:37,399
+«Modul» maydonida dars joylashadigan modulni tanlang.
+
+9
+00:00:37,399 --> 00:00:41,000
+Dars nomini kiriting.
+
+10
+00:00:41,000 --> 00:00:44,600
+Dars maqsadini yozing.
+
+11
+00:00:44,600 --> 00:00:48,200
+Nazariy qismni qo'shing.
+
+12
+00:00:48,200 --> 00:00:53,000
+Amaliy topshiriqni qo'shing.
+
+13
+00:00:53,000 --> 00:00:56,400
+«Yaratish» ni bosing.
+
+14
+00:00:56,400 --> 00:00:59,800
+Dars ro'yxatda paydo bo'ldi.
+

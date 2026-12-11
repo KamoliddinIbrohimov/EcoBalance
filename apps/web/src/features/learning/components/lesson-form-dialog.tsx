@@ -2,22 +2,20 @@
 
 import {
   createLessonSchema,
-  LESSON_TYPE,
-  LESSON_TYPE_LABELS_UZ,
   type CreateLessonInput,
   type LessonDto,
-  type ModuleDto,
 } from '@eco/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileText, Loader2, Paperclip, Plus, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { MarkdownEditor } from '@/features/learning/components/markdown-editor-lazy';
 import { materialsApi } from '@/features/learning/api/materials-api';
 import { useCreateLesson, useUpdateLesson } from '@/features/learning/hooks/use-learning';
-import { useCourseMaterials, useRemoveMaterial } from '@/features/learning/hooks/use-materials';
-import { apiClient, type ApiError } from '@/shared/lib/api-client';
+import { MATERIALS_KEY, useMaterials, useRemoveMaterial } from '@/features/learning/hooks/use-materials';
+import type { ApiError } from '@/shared/lib/api-client';
 import {
   ACCEPT_ATTR,
   MAX_FILE_SIZE,
@@ -35,54 +33,31 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/cn';
 
 interface LessonFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  courseId: string;
   lesson?: LessonDto | null;
-  nextOrderIndex: number;
 }
 
 export function LessonFormDialog({
   open,
   onOpenChange,
-  courseId,
   lesson,
-  nextOrderIndex,
 }: LessonFormDialogProps) {
   const isEdit = !!lesson;
   const create = useCreateLesson();
   const update = useUpdateLesson();
-  const removeMaterial = useRemoveMaterial(courseId);
-  const { data: courseMaterials } = useCourseMaterials(isEdit ? courseId : undefined);
-  // B3: dars uchun modul tanlash — kurs modullari ro'yxati (ixtiyoriy, bo'sh = "Umumiy")
-  const { data: modules } = useQuery({
-    queryKey: ['modules', courseId],
-    queryFn: async () => {
-      const r = await apiClient.get<{ data: ModuleDto[] }>(`/courses/${courseId}/modules`);
-      return r.data.data;
-    },
-    enabled: open && !!courseId,
-  });
-  const sortedModules = useMemo(
-    () => (modules ?? []).slice().sort((a, b) => a.orderIndex - b.orderIndex),
-    [modules],
-  );
+  const qc = useQueryClient();
+  const removeMaterial = useRemoveMaterial();
+  const { data: allMaterials } = useMaterials(open && isEdit);
   const existingFiles = useMemo(
     () =>
       lesson
-        ? (courseMaterials ?? []).filter((m) => m.lessonId === lesson.id)
+        ? (allMaterials ?? []).filter((m) => m.lessonId === lesson.id)
         : [],
-    [courseMaterials, lesson],
+    [allMaterials, lesson],
   );
   const pending = create.isPending || update.isPending;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -97,10 +72,7 @@ export function LessonFormDialog({
   } = useForm<CreateLessonInput>({
     resolver: zodResolver(createLessonSchema),
     defaultValues: {
-      courseId,
-      moduleId: null,
-      orderIndex: nextOrderIndex,
-      lessonType: LESSON_TYPE.AMALIY,
+      isPublished: true,
       titleUz: '',
       objectiveUz: '',
       equipmentUz: '',
@@ -129,17 +101,14 @@ export function LessonFormDialog({
     setFileError(null);
     setUploadProgress(null);
     reset({
-      courseId,
-      moduleId: lesson?.moduleId ?? null,
-      orderIndex: lesson?.orderIndex ?? nextOrderIndex,
-      lessonType: lesson?.lessonType ?? LESSON_TYPE.AMALIY,
+      isPublished: lesson?.isPublished ?? true,
       titleUz: lesson?.titleUz ?? '',
       objectiveUz: lesson?.objectiveUz ?? '',
       equipmentUz: lesson?.equipmentUz ?? '',
       theoryUz: lesson?.theoryUz ?? '',
       procedureUz: t,
     });
-  }, [open, lesson, courseId, nextOrderIndex, reset]);
+  }, [open, lesson, reset]);
 
   const err = (create.error ?? update.error) as ApiError | undefined;
 
@@ -179,8 +148,10 @@ export function LessonFormDialog({
   }
 
   const onSubmit = handleSubmit(async (values) => {
+    // Tartib raqami yuborilmaydi: yangi mavzu oxiriga qo'shiladi, tahrirda o'zgarmaydi.
     const payload: CreateLessonInput = {
       ...values,
+      orderIndex: undefined,
       procedureUz: tasks,
       objectiveUz: values.objectiveUz?.trim() || null,
       equipmentUz: values.equipmentUz?.trim() || null,
@@ -195,9 +166,10 @@ export function LessonFormDialog({
           const file = files[i];
           if (!file) continue;
           setUploadProgress({ current: i + 1, total: files.length });
-          await materialsApi.upload(courseId, file, lessonId);
+          await materialsApi.upload(lessonId, file);
         }
       } finally {
+        void qc.invalidateQueries({ queryKey: MATERIALS_KEY });
         setUploading(false);
         setUploadProgress(null);
       }
@@ -227,9 +199,11 @@ export function LessonFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="eco-scroll max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="eco-scroll max-h-[92vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Darsni tahrirlash' : 'Yangi dars qo‘shish'}</DialogTitle>
+          <DialogTitle>
+            {isEdit && lesson ? `${lesson.orderIndex + 1}-mavzuni tahrirlash` : 'Yangi mavzu qo‘shish'}
+          </DialogTitle>
         </DialogHeader>
 
         {err ? (
@@ -239,52 +213,15 @@ export function LessonFormDialog({
         ) : null}
 
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          {/* Tartib # — foydalanuvchi ko'rmaydi, avtomatik keyingi qiymatga
-              o'rnatiladi (nextOrderIndex prop'i). */}
-          <input type="hidden" {...register('orderIndex', { valueAsNumber: true })} />
-
-          <div className="space-y-1.5">
-            <Label>Turi</Label>
-            <Select
-              value={watch('lessonType')}
-              onValueChange={(v) => setValue('lessonType', v as CreateLessonInput['lessonType'])}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.values(LESSON_TYPE).map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {LESSON_TYPE_LABELS_UZ[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Modul (ixtiyoriy)</Label>
-            <Select
-              value={watch('moduleId') ?? '__none__'}
-              onValueChange={(v) => setValue('moduleId', v === '__none__' ? null : v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Umumiy (modulsiz)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">Umumiy (modulsiz)</SelectItem>
-                {sortedModules.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.orderIndex + 1}. {m.titleUz}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Tartib raqami avtomatik: yangi mavzu ro'yxat oxiriga qo'shiladi. */}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" {...register('isPublished')} />
+            Talabalarga ko‘rinadi (nashr etilgan)
+          </label>
 
           <div className="space-y-1.5">
             <Label htmlFor="lesson-title">Sarlavha</Label>
-            <Input id="lesson-title" placeholder="Dars nomi" {...register('titleUz')} />
+            <Input id="lesson-title" placeholder="Mavzu nomi" {...register('titleUz')} />
             {errors.titleUz ? (
               <p className="text-xs font-medium text-destructive">{errors.titleUz.message}</p>
             ) : null}
@@ -311,17 +248,22 @@ export function LessonFormDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="lesson-theory">Nazariy qism</Label>
-            <textarea
+            <Label htmlFor="lesson-theory">Nazariya (ma’ruza matni va rasmlar)</Label>
+            <MarkdownEditor
               id="lesson-theory"
-              rows={6}
-              className="flex w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              {...register('theoryUz')}
+              images
+              rows={14}
+              value={watch('theoryUz') ?? ''}
+              onChange={(v) => setValue('theoryUz', v, { shouldDirty: true })}
+              placeholder="Ma’ruza matnini shu yerga yozing yoki Word fayldan nusxa olib qo‘ying. Sarlavha, ro‘yxat va rasm uchun yuqoridagi tugmalardan foydalaning."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Amaliy topshiriqlar</Label>
+            <Label>Ish tartibi — qadamlar (ixtiyoriy)</Label>
+            <p className="text-xs text-muted-foreground">
+              Baholanadigan topshiriq va testlar dars sahifasining «Topshiriqlar» va «Test» bo‘limlarida qo‘shiladi.
+            </p>
             <div className="space-y-1.5">
               {tasks.map((task, idx) => (
                 <div key={idx} className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-sm">
@@ -341,7 +283,7 @@ export function LessonFormDialog({
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Yangi topshiriq…"
+                placeholder="Yangi qadam…"
                 value={newTask}
                 onChange={(e) => setNewTask(e.target.value)}
                 onKeyDown={(e) => {

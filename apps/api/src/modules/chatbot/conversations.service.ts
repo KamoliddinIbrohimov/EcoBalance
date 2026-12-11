@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { AiConversationDetailDto, AiConversationSummaryDto, AiMessageDto, ConversationQuery } from '@eco/shared';
+import type { AiConversationDetailDto, AiConversationSummaryDto, AiFileDto, AiMessageDto, ConversationQuery } from '@eco/shared';
 
 import { pageArgs, toPage } from '../../common/http/pagination';
 import { PrismaService } from '../../infra/prisma.service';
@@ -18,6 +18,7 @@ export const MESSAGE_SELECT = {
   conversationId: true,
   role: true,
   content: true,
+  files: true,
   createdAt: true,
 } satisfies Prisma.AiMessageSelect;
 
@@ -35,7 +36,8 @@ export function toSummaryDto(row: SummaryRow): AiConversationSummaryDto {
 }
 
 export function toMessageDto(row: MessageRow): AiMessageDto {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+  const files = Array.isArray(row.files) ? (row.files as unknown as AiFileDto[]) : [];
+  return { ...row, files, createdAt: row.createdAt.toISOString() };
 }
 
 /** Suhbatlar faqat egasiga ko'rinadi; begonasi — 404. */
@@ -47,6 +49,8 @@ export class ConversationsService {
     const { page, perPage, skip, take } = pageArgs(q);
     const where: Prisma.AiConversationWhereInput = {
       userId,
+      deletedAt: null,
+      kind: 'ASSISTANT',
       title: q.search ? { contains: q.search, mode: 'insensitive' } : undefined,
     };
     const [total, rows] = await this.prisma.$transaction([
@@ -66,7 +70,7 @@ export class ConversationsService {
 
   async detail(userId: string, id: string): Promise<AiConversationDetailDto> {
     const row = await this.prisma.aiConversation.findFirst({
-      where: { id, userId },
+      where: { id, userId, deletedAt: null, kind: 'ASSISTANT' },
       select: {
         ...SUMMARY_SELECT,
         messages: { select: MESSAGE_SELECT, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
@@ -76,24 +80,12 @@ export class ConversationsService {
     return { ...toSummaryDto(row), messages: row.messages.map(toMessageDto) };
   }
 
+  /** Yumshoq o'chirish: savollar kunlik limit hisobida qoladi. */
   async remove(userId: string, id: string) {
-    const { count } = await this.prisma.aiConversation.deleteMany({ where: { id, userId } });
-    if (count === 0) throw new NotFoundException('Suhbat topilmadi');
-  }
-
-  async assertOwned(userId: string, id: string) {
-    const row = await this.prisma.aiConversation.findFirst({ where: { id, userId }, select: { id: true } });
-    if (!row) throw new NotFoundException('Suhbat topilmadi');
-  }
-
-  /** AI'ga yuboriladigan so'nggi xabarlar (eskidan yangiga). */
-  async recentTurns(conversationId: string, limit: number) {
-    const rows = await this.prisma.aiMessage.findMany({
-      where: { conversationId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: limit,
-      select: { role: true, content: true },
+    const { count } = await this.prisma.aiConversation.updateMany({
+      where: { id, userId, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
-    return rows.reverse();
+    if (count === 0) throw new NotFoundException('Suhbat topilmadi');
   }
 }

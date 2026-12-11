@@ -31,7 +31,7 @@ export type GroupWithTeacherDto = z.infer<typeof groupWithTeacherSchema>;
 export const createGroupSchema = z.object({
   nameUz: z.string().trim().min(2).max(255),
   descriptionUz: z.string().max(4000).nullable().optional(),
-  /** faqat SUPER_ADMIN uchun; TEACHER o'ziga bog'laydi. */
+  /** ixtiyoriy: boshqa o'qituvchiga biriktirish; ko'rsatilmasa — o'ziga. */
   teacherId: z.string().uuid().optional(),
 });
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
@@ -95,10 +95,9 @@ export type ContentVisibility = (typeof CONTENT_VISIBILITY)[keyof typeof CONTENT
 
 export const assignmentSchema = z.object({
   id: z.string().uuid(),
-  courseId: z.string().uuid().nullable(),
   lessonId: z.string().uuid().nullable(),
-  moduleId: z.string().uuid().nullable(),
-  groupId: z.string().uuid(),
+  /** null — mavzu darajasidagi topshiriq (barcha guruhlarga). */
+  groupId: z.string().uuid().nullable(),
   createdById: z.string().uuid(),
   kind: z.nativeEnum(ASSIGNMENT_KIND),
   titleUz: z.string(),
@@ -119,11 +118,13 @@ export const assignmentSchema = z.object({
 });
 export type AssignmentDto = z.infer<typeof assignmentSchema>;
 
+/**
+ * groupId berilmasa (yoki null) — mavzu darajasidagi topshiriq: lessonId majburiy
+ * bo'ladi (server tekshiradi). groupId berilsa — faqat shu guruh uchun.
+ */
 export const createAssignmentSchema = z.object({
-  groupId: z.string().uuid(),
-  courseId: z.string().uuid().nullable().optional(),
+  groupId: z.string().uuid().nullable().optional(),
   lessonId: z.string().uuid().nullable().optional(),
-  moduleId: z.string().uuid().nullable().optional(),
   kind: z.nativeEnum(ASSIGNMENT_KIND).default(ASSIGNMENT_KIND.TASK),
   titleUz: z.string().trim().min(2).max(255),
   descriptionUz: z.string().max(10000).nullable().optional(),
@@ -195,9 +196,7 @@ export type AssignmentSubmissionWithStudentDto = z.infer<typeof assignmentSubmis
 
 export const assignmentQuerySchema = paginationQuerySchema.extend({
   groupId: z.string().uuid().optional(),
-  courseId: z.string().uuid().optional(),
   lessonId: z.string().uuid().optional(),
-  moduleId: z.string().uuid().optional(),
 });
 export type AssignmentQuery = z.infer<typeof assignmentQuerySchema>;
 
@@ -220,34 +219,8 @@ export const lessonProgressUpdateSchema = z.object({
 export type LessonProgressUpdateInput = z.infer<typeof lessonProgressUpdateSchema>;
 
 // ---------------------------------------------------------------
-// F3 (2.A): Module + GroupLessonRelease
+// GroupLessonRelease — mavzuning guruh uchun ochilish qoidasi
 // ---------------------------------------------------------------
-
-export const moduleSchema = z.object({
-  id: z.string().uuid(),
-  courseId: z.string().uuid(),
-  orderIndex: z.number().int().nonnegative(),
-  titleUz: z.string(),
-  descriptionUz: z.string().nullable(),
-  isPublished: z.boolean(),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-});
-export type ModuleDto = z.infer<typeof moduleSchema>;
-
-export const createModuleSchema = z.object({
-  courseId: z.string().uuid(),
-  titleUz: z.string().trim().min(2).max(255),
-  descriptionUz: z.string().max(4000).nullable().optional(),
-  orderIndex: z.coerce.number().int().min(0).optional(),
-  isPublished: z.boolean().default(true),
-});
-export type CreateModuleInput = z.infer<typeof createModuleSchema>;
-
-export const updateModuleSchema = createModuleSchema
-  .partial()
-  .omit({ courseId: true });
-export type UpdateModuleInput = z.infer<typeof updateModuleSchema>;
 
 export const GROUP_LESSON_RELEASE_STATUS = {
   LOCKED: 'LOCKED',
@@ -260,25 +233,19 @@ export type GroupLessonReleaseStatus =
 export const groupLessonReleaseSchema = z.object({
   id: z.string().uuid(),
   groupId: z.string().uuid(),
-  lessonId: z.string().uuid().nullable(),
-  moduleId: z.string().uuid().nullable(),
+  lessonId: z.string().uuid(),
   opensAt: z.string().datetime().nullable(),
   closesAt: z.string().datetime().nullable(),
   status: z.nativeEnum(GROUP_LESSON_RELEASE_STATUS),
 });
 export type GroupLessonReleaseDto = z.infer<typeof groupLessonReleaseSchema>;
 
-export const upsertReleaseSchema = z
-  .object({
-    lessonId: z.string().uuid().optional(),
-    moduleId: z.string().uuid().optional(),
-    opensAt: z.coerce.date().optional().nullable(),
-    closesAt: z.coerce.date().optional().nullable(),
-    status: z.nativeEnum(GROUP_LESSON_RELEASE_STATUS).default(GROUP_LESSON_RELEASE_STATUS.LOCKED),
-  })
-  .refine((v) => !!v.lessonId !== !!v.moduleId, {
-    message: 'lessonId yoki moduleId — birini belgilang',
-  });
+export const upsertReleaseSchema = z.object({
+  lessonId: z.string().uuid(),
+  opensAt: z.coerce.date().optional().nullable(),
+  closesAt: z.coerce.date().optional().nullable(),
+  status: z.nativeEnum(GROUP_LESSON_RELEASE_STATUS).default(GROUP_LESSON_RELEASE_STATUS.LOCKED),
+});
 export type UpsertReleaseInput = z.infer<typeof upsertReleaseSchema>;
 
 export const reorderLessonsSchema = z.object({

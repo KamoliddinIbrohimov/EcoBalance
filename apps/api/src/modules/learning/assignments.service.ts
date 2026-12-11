@@ -6,10 +6,10 @@ import { pageArgs, toPage } from '../../common/http/pagination';
 import { AuditService } from '../../infra/audit.service';
 import { PrismaService } from '../../infra/prisma.service';
 import { StorageService } from '../../infra/storage.service';
-import { type Actor, type ClientInfo, isAdmin, isStudent, isTeacher } from '../auth/actor';
-import { LearningAccess } from './learning-access.service';
+import { type Actor, type ClientInfo, isTeacher, isStudent } from '../auth/actor';
+import { LearningAccess, studentAssignmentsWhere } from './learning-access.service';
 import { ASSIGNMENT_SELECT, type AssignmentRow, toAssignmentDto } from './learning.mappers';
-import { LearningNotifier } from './learning-notifier';
+import { type LearningNotice, LearningNotifier } from './learning-notifier';
 import { assertUploadable, safeFileName, storageKey } from './upload-policy';
 
 /** Topshiriqning tur va jadvalga oid holati (yaratish yoki tahrirdan keyingi). */
@@ -41,39 +41,49 @@ export class AssignmentsService {
   async list(q: AssignmentQuery, actor: Actor) {
     const { page, perPage, skip, take } = pageArgs(q);
     const where: Prisma.AssignmentWhereInput = {
-      groupId: q.groupId,
-      courseId: q.courseId,
       lessonId: q.lessonId,
-      moduleId: q.moduleId,
       titleUz: q.search ? { contains: q.search, mode: 'insensitive' } : undefined,
+      // Guruh filtri: shu guruhning o'z topshiriqlari + mavzu darajasidagilar (hamma guruhga).
+      OR: q.groupId ? [{ groupId: q.groupId }, { groupId: null }] : undefined,
     };
 
-    if (isTeacher(actor)) {
-      where.OR = [{ createdById: actor.id }, { group: { teacherId: actor.id } }];
-    } else if (isStudent(actor)) {
-      // Talaba — faqat FAOL guruhi, nashrdan olingan kurs topshiriqlari yashirin.
+    if (isStudent(actor)) {
+      // Talaba — faqat FAOL guruhi; yashirin mavzu topshiriqlari ko'rinmaydi.
       const member = await this.access.membership(actor.id);
       if (!member?.group.isActive || (q.groupId && q.groupId !== member.groupId)) {
         return toPage([], 0, page, perPage);
       }
-      where.groupId = member.groupId;
-      where.OR = [{ courseId: null }, { course: { isPublished: true } }];
+      Object.assign(where, studentAssignmentsWhere(member.groupId));
     }
 
+    // Mavzu ichida topshiriqlar muallif tartibida (1, 2, 3...), umumiy ro'yxatda — eng yangisi birinchi.
+    const orderBy: Prisma.AssignmentOrderByWithRelationInput[] = q.lessonId
+      ? [{ createdAt: 'asc' }, { id: 'asc' }]
+      : [{ createdAt: 'desc' }, { id: 'desc' }];
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.assignment.count({ where }),
-      this.prisma.assignment.findMany({ where, select: ASSIGNMENT_SELECT, orderBy: { createdAt: 'desc' }, skip, take }),
+      this.prisma.assignment.findMany({ where, select: ASSIGNMENT_SELECT, orderBy, skip, take }),
     ]);
     return toPage(rows.map(toAssignmentDto), total, page, perPage);
   }
 
+  /**
+   * groupId berilmasa — mavzu darajasidagi topshiriq (barcha guruh talabalariga),
+   * bunda mavzu majburiy. groupId berilsa — faqat shu guruhga.
+   */
   async create(input: CreateAssignmentInput, actor: Actor, client: ClientInfo) {
-    const group = await this.prisma.group.findUnique({
-      where: { id: input.groupId },
-      select: { teacherId: true, isActive: true },
-    });
-    if (!group || (!isAdmin(actor) && group.teacherId !== actor.id)) throw new NotFoundException('Guruh topilmadi');
-    if (!group.isActive) throw new ConflictException('Nofaol guruhga topshiriq yaratib bo‘lmaydi');
+    const groupId = input.groupId ?? null;
+    if (!groupId && !input.lessonId) {
+      throw new BadRequestException('Mavzu yoki guruh tanlanishi kerak (guruhsiz topshiriq faqat mavzuga beriladi)');
+    }
+    if (groupId) {
+      const group = await this.prisma.group.findUnique({
+        where: { id: groupId },
+        select: { teacherId: true, isActive: true },
+      });
+      if (!group || (!isTeacher(actor) && group.teacherId !== actor.id)) throw new NotFoundException('Guruh topilmadi');
+      if (!group.isActive) throw new ConflictException('Nofaol guruhga topshiriq yaratib bo‘lmaydi');
+    }
 
     const shape: Shape = {
       kind: input.kind,
@@ -85,13 +95,13 @@ export class AssignmentsService {
     };
     this.validateSchedule(shape, { dueAt: true, endsAt: true });
     if (shape.kind === 'QUESTIONNAIRE') await this.validateQuiz(shape.quizId, actor);
-    const bindings = await this.resolveBindings(input.groupId, input.courseId ?? null, input.lessonId ?? null, input.moduleId ?? null);
+    const bindings = await this.resolveBindings(input.lessonId ?? null);
 
     const row = await this.prisma.assignment.create({
       data: {
         ...shape,
         ...bindings,
-        groupId: input.groupId,
+        groupId,
         createdById: actor.id,
         titleUz: input.titleUz.trim(),
         descriptionUz: input.descriptionUz?.trim() || null,
@@ -103,11 +113,13 @@ export class AssignmentsService {
     });
 
     await this.audit.record({ userId: actor.id, action: 'CREATE', subjectType: 'Assignment', subjectId: row.id, ...client });
-    await this.notifier.notifyGroup(row.groupId, {
+    await this.notifyStudents(row, {
       type: 'assignment.created',
       titleUz: 'Yangi topshiriq',
-      bodyUz: `Guruhingizga yangi topshiriq qo‘shildi: ${row.titleUz}`,
-      data: { assignmentId: row.id, groupId: row.groupId },
+      bodyUz: row.groupId
+        ? `Guruhingizga yangi topshiriq qo‘shildi: ${row.titleUz}`
+        : `Yangi topshiriq qo‘shildi: ${row.titleUz}`,
+      data: { assignmentId: row.id, groupId: row.groupId, lessonId: row.lessonId },
     });
     return toAssignmentDto(row);
   }
@@ -149,15 +161,10 @@ export class AssignmentsService {
       await this.validateQuiz(shape.quizId, actor);
     }
 
-    const bindingsTouched = input.courseId !== undefined || input.lessonId !== undefined || input.moduleId !== undefined;
-    const bindings = bindingsTouched
-      ? await this.resolveBindings(
-          existing.groupId,
-          input.courseId === undefined ? existing.courseId : input.courseId,
-          input.lessonId === undefined ? existing.lessonId : input.lessonId,
-          input.moduleId === undefined ? existing.moduleId : input.moduleId,
-        )
-      : {};
+    const bindings = input.lessonId !== undefined ? await this.resolveBindings(input.lessonId) : {};
+    if (existing.groupId === null && input.lessonId === null) {
+      throw new BadRequestException('Barcha guruhlar uchun topshiriq mavzusiz qolishi mumkin emas');
+    }
 
     const row = await this.prisma.assignment.update({
       where: { id },
@@ -182,11 +189,11 @@ export class AssignmentsService {
       ...client,
     });
     if (this.isNotableChange(existing, row)) {
-      await this.notifier.notifyGroup(row.groupId, {
+      await this.notifyStudents(row, {
         type: 'assignment.updated',
         titleUz: 'Topshiriq yangilandi',
         bodyUz: `"${row.titleUz}" topshirig‘i ma'lumotlari o‘zgardi. Qayta ko‘rib chiqing.`,
-        data: { assignmentId: row.id, groupId: row.groupId },
+        data: { assignmentId: row.id, groupId: row.groupId, lessonId: row.lessonId },
       });
     }
     return toAssignmentDto(row);
@@ -259,39 +266,29 @@ export class AssignmentsService {
       ? await this.prisma.quiz.findUnique({ where: { id: quizId }, select: { ownerId: true, visibility: true } })
       : null;
     if (!quiz) throw new BadRequestException('Test topilmadi');
-    if (!isAdmin(actor) && quiz.ownerId !== actor.id && quiz.visibility !== 'LIBRARY') {
+    if (!isTeacher(actor) && quiz.ownerId !== actor.id && quiz.visibility !== 'LIBRARY') {
       throw new BadRequestException('Faqat o‘z yoki LIBRARY testlarini biriktira olasiz');
     }
   }
 
-  /**
-   * Dars/modul/kurs bog'lamlari izchil bo'lsin: dars va modul kursga tegishli,
-   * kurs esa shu guruhga biriktirilgan bo'lishi shart.
-   */
-  private async resolveBindings(groupId: string, courseId: string | null, lessonId: string | null, moduleId: string | null) {
+  /** Biriktirilgan mavzu mavjud bo'lishi shart. */
+  private async resolveBindings(lessonId: string | null) {
     if (lessonId) {
-      const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { courseId: true, moduleId: true } });
+      const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true } });
       if (!lesson) throw new BadRequestException('Dars topilmadi');
-      if (courseId && courseId !== lesson.courseId) throw new BadRequestException('Dars ko‘rsatilgan kursga tegishli emas');
-      if (moduleId && lesson.moduleId && lesson.moduleId !== moduleId) {
-        throw new BadRequestException('Modul darsning moduli bilan mos emas');
-      }
-      courseId = lesson.courseId;
     }
-    if (moduleId) {
-      const mod = await this.prisma.module.findUnique({ where: { id: moduleId }, select: { courseId: true } });
-      if (!mod) throw new BadRequestException('Modul topilmadi');
-      if (courseId && mod.courseId !== courseId) throw new BadRequestException('Modul ko‘rsatilgan kursga tegishli emas');
-      courseId = mod.courseId;
-    }
-    if (courseId) {
-      const link = await this.prisma.courseGroup.findUnique({
-        where: { courseId_groupId: { courseId, groupId } },
-        select: { courseId: true },
-      });
-      if (!link) throw new BadRequestException('Kurs bu guruhga biriktirilmagan');
-    }
-    return { courseId, lessonId, moduleId };
+    return { lessonId };
+  }
+
+  /**
+   * Topshiriqni ko'radigan talabalarga: guruhga bog'langan — shu guruhga, mavzu
+   * darajasidagi — barcha faol guruhlarga. Mavzu talabaga yashirin bo'lsa
+   * (nashr etilmagan/arxiv) bildirishnoma yuborilmaydi.
+   */
+  private async notifyStudents(row: AssignmentRow, notice: LearningNotice) {
+    if (row.lesson && (!row.lesson.isPublished || row.lesson.archivedAt)) return;
+    if (row.groupId) await this.notifier.notifyGroup(row.groupId, notice);
+    else await this.notifier.notifyActiveGroups(notice);
   }
 
   private isNotableChange(before: AssignmentRow, after: AssignmentRow) {

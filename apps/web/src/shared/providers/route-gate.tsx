@@ -23,9 +23,10 @@ const STUDENT_FORBIDDEN_PREFIXES = [
   '/teacher',
   '/groups',
   '/stats',
+  '/questions',
+  '/chat',
 ];
 
-const TEACHER_FORBIDDEN_PREFIXES = ['/users', '/settings/ai'];
 
 export function RouteGate({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -47,9 +48,7 @@ export function RouteGate({ children }: { children: ReactNode }) {
       return;
     }
 
-    const isSuperAdmin = user.roles.includes('SUPER_ADMIN');
-    const isTeacher = user.roles.includes('TEACHER') && !isSuperAdmin;
-    const isStudent = user.roles.includes('STUDENT') && !isSuperAdmin && !isTeacher;
+    const isStudent = user.roles.includes('STUDENT') && !user.roles.includes('TEACHER');
 
     // 2) Admin-only sahifalar — talaba va o'qituvchi uchun bosh sahifaga
     // /stats/me — talabaning o'z natijalari (whitelist), /stats — admin
@@ -60,10 +59,6 @@ export function RouteGate({ children }: { children: ReactNode }) {
       STUDENT_FORBIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
     if (studentBlocked) {
       router.replace('/home');
-      return;
-    }
-    if (isTeacher && TEACHER_FORBIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-      router.replace('/teacher');
       return;
     }
   }, [hydrated, user, pathname, router]);

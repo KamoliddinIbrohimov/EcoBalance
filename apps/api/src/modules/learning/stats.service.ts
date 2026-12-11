@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { PrismaService } from '../../infra/prisma.service';
 import { type Actor, isStudent } from '../auth/actor';
 import { effectiveDueAt } from './deadline-policy';
-import { LearningAccess } from './learning-access.service';
+import { STUDENT_LESSON_WHERE } from '../lessons/lesson-access.service';
+import { LearningAccess, studentAssignmentsWhere } from './learning-access.service';
 
 export const timelineQuerySchema = z.object({
   from: z.coerce.date().optional(),
@@ -67,7 +68,7 @@ export class StatsService {
     const [stats, pendingSubmissions] = await Promise.all([
       this.studentStats(ids, groupId),
       this.prisma.assignmentSubmission.count({
-        where: { studentId: { in: ids }, status: 'SUBMITTED', assignment: { groupId } },
+        where: { studentId: { in: ids }, status: 'SUBMITTED', assignment: { OR: [{ groupId }, { groupId: null }] } },
       }),
     ]);
     const list = [...stats.values()];
@@ -108,22 +109,14 @@ export class StatsService {
     return rows.map((r) => r.studentId);
   }
 
-  /** Talabaga haqiqatan ko'rinadigan darslar (nashr etilgan kurs/modul/dars). */
-  private async visibleLessonIds(groupId: string) {
-    const lessons = await this.prisma.lesson.findMany({
-      where: {
-        course: { isPublished: true, groups: { some: { groupId } } },
-        isPublished: true,
-        archivedAt: null,
-        OR: [{ moduleId: null }, { module: { isPublished: true } }],
-      },
-      select: { id: true },
-    });
+  /** Talabaga haqiqatan ko'rinadigan mavzular (nashr etilgan bo'lim/mavzu) — barcha guruhlar uchun bir xil. */
+  private async visibleLessonIds() {
+    const lessons = await this.prisma.lesson.findMany({ where: STUDENT_LESSON_WHERE, select: { id: true } });
     return lessons.map((l) => l.id);
   }
 
   private async studentStats(ids: string[], groupId: string | null): Promise<Map<string, StudentStatsDto>> {
-    const lessonIds = groupId ? await this.visibleLessonIds(groupId) : [];
+    const lessonIds = groupId ? await this.visibleLessonIds() : [];
     const [completed, quizSubs, assignmentSubs, lastViews] = await Promise.all([
       lessonIds.length === 0
         ? []
@@ -142,7 +135,7 @@ export class StatsService {
         orderBy: { submittedAt: 'desc' },
       }),
       this.prisma.assignmentSubmission.findMany({
-        where: { studentId: { in: ids }, assignment: groupId ? { groupId } : undefined },
+        where: { studentId: { in: ids }, assignment: groupId ? { OR: [{ groupId }, { groupId: null }] } : undefined },
         select: { studentId: true, score: true, submittedAt: true, gradedAt: true, assignment: { select: { maxScore: true } } },
       }),
       this.prisma.lessonProgress.groupBy({
@@ -200,7 +193,7 @@ export class StatsService {
       }),
       groupId
         ? this.prisma.assignment.findMany({
-            where: { groupId, dueAt: { not: null }, OR: [{ courseId: null }, { course: { isPublished: true } }] },
+            where: { dueAt: { not: null }, ...studentAssignmentsWhere(groupId) },
             select: {
               dueAt: true,
               submissions: { where: { studentId: { in: ids } }, select: { studentId: true } },

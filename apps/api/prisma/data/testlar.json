@@ -1,0 +1,2931 @@
+{
+  "source": "ma’ruza matni asosida tuzilgan (muallif fayllarida test yo‘q)",
+  "lessons": [
+    {
+      "n": 2,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Kuzatish usuli nimaga asoslanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ekologik omilni sun’iy ravishda o‘zgartirib, ta’sirini o‘lchashga",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tabiatdan olingan namunalarni laboratoriya sharoitida tekshirishga",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Jarayonlarga ta’sir ko‘rsatmasdan kuzatib, qayd etishga",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Murakkab jarayonlarni model yordamida tasvirlab, prognozlashga",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Kuzatish usuli — tabiatdagi ekologik jarayonlarni ularga bevosita ta’sir ko‘rsatmasdan kuzatish va qayd etishga asoslanadi."
+        },
+        {
+          "textUz": "Ma’lum ekologik omilni sun’iy ravishda o‘zgartirib, uning organizmlarga ta’sirini aniqlash qaysi usulga xos?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Eksperimental usul",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Taqqoslash usuli",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Monitoring usuli",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Kartografik usul",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Eksperimental usul — ma’lum ekologik omilni sun’iy ravishda o‘zgartirib, uning organizmlarga ta’sirini aniqlash imkonini beradi."
+        },
+        {
+          "textUz": "Lishayniklarning mavjudligi havo tozaligining ko‘rsatkichi sifatida qaysi usulda qo‘llaniladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Modellashtirish usulida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Matematik-statistik usulda",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Laboratoriya usulida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Bioindikatsiya usulida",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Bioindikatsiya usuli atrof-muhit holatini tirik organizmlarning holati orqali baholashga asoslanadi. Masalan, lishayniklarning mavjudligi havo tozaligining biologik ko‘rsatkichlaridan biri"
+        },
+        {
+          "textUz": "Monitoringning mohiyati nimada?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Bitta o‘lchash bilan muhitning bir lahzalik holatini qayd etishda",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "O‘lchashlarni muntazam takrorlab, vaqt bo‘yicha solishtirishda",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Ekologik obyekt va hodisalarni faqat xaritada tasvirlab chiqishda",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ko‘chatlarni guruhlarga ajratib, turli miqdorda sug‘orishda",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Monitoringning mohiyati — o‘lchashlarni muntazam takrorlash va natijalarni vaqt bo‘yicha solishtirish."
+        },
+        {
+          "textUz": "Fenologik kuzatishlarda nima qayd etiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tabiatdagi mavsumiy hodisalar",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Suvning pH ko‘rsatkichi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Havodagi ifloslantiruvchi moddalar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tuproq tarkibi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "fenologik kuzatishlar, ya’ni tabiatdagi mavsumiy hodisalarni muntazam qayd etish"
+        },
+        {
+          "textUz": "Kuzatish usulining asosiy cheklovi nimada?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "U faqat laboratoriyada bajariladi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "U tabiatdagi qonuniyatlarni payqashga imkon bermaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "U o‘zi sabab-oqibat bog‘lanishini isbotlab bera olmaydi",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "U faqat sun’iy yo‘ldosh tasvirlarini talab qiladi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "biroq o‘zi sabab-oqibat bog‘lanishini isbotlab bera olmaydi"
+        },
+        {
+          "textUz": "Ko‘chatlarni sug‘orish tajribasida me’yorida sug‘orilgan ko‘chatlar qanday vazifani bajaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "O‘zgaruvchi omil",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Nazorat guruhi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Doimiy sharoitlar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Natija ko‘rsatkichi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Nazorat guruhi | odatiy sharoitdagi guruh | me’yorida sug‘orilgan ko‘chatlar"
+        },
+        {
+          "textUz": "Yo‘l yaqinidagi va uzoqdagi daraxtlarni taqqoslashda xulosa ishonchli bo‘lishi uchun nima hisobga olinishi kerak?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Faqat barglarning rangi va o‘lchami",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yo‘lning qurilgan yili va undagi belgilar soni",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Kuzatuv o‘tkazilgan hafta kuni va kuzatuvchining yoshi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Daraxtlarning turi, yoshi, tuproq va sug‘orish sharoiti",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Xulosa ishonchli bo‘lishi uchun daraxtlarning turi, yoshi, tuproq va sug‘orish sharoitlari hisobga olinishi kerak"
+        },
+        {
+          "textUz": "Orol dengizi qirg‘oq chizig‘ining o‘zgarishi qaysi vositalarda yaqqol ko‘rinadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Lishayniklar holatida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "pH indikator qog‘ozida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Sun’iy yo‘ldosh tasvirlarida",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Fotoqopqon suratlarida",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Sun’iy yo‘ldosh tasvirlari va GIS o‘rmonlar, yaylovlar, suv havzalari va cho‘llardagi o‘zgarishlarni katta hududlar miqyosida kuzatishga imkon beradi: Orol dengizi qirg‘oq chizig‘ining o‘zgarishi"
+        },
+        {
+          "textUz": "Bioindikatsiya xulosalari zarur hollarda qanday tekshiriladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Fenologik kundalik yordamida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Laboratoriya tahlillari bilan",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Fotoqopqon yordamida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat takroriy kuzatish bilan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "shuning uchun bunday xulosalar zarur hollarda laboratoriya tahlillari bilan tekshiriladi"
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Agroekotizim nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Inson aralashuvisiz o‘z-o‘zini boshqaradigan tabiiy tizim",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Inson qishloq xo‘jaligi mahsuloti uchun boshqaradigan tizim",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Yerning barcha qobiqlarini qamrab oluvchi tirik qobiq",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat yovvoyi hayvonlar yashaydigan qo‘riqlanadigan tizim",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Agroekotizim — inson tomonidan qishloq xo‘jaligi mahsulotlarini yetishtirish maqsadida boshqariladigan sun’iy yoki yarim tabiiy ekologik tizimdir."
+        },
+        {
+          "textUz": "Agroekotizimning energiya manbai qanday?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Faqat Quyosh energiyasi, inson energiya qo‘shmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Faqat yoqilg‘i va texnika energiyasi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat tuproqdagi organik moddalar energiyasi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Quyosh energiyasi va inson qo‘shadigan energiya",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Quyosh energiyasi va inson qo‘shadigan energiya: yoqilg‘i, texnika, o‘g‘it"
+        },
+        {
+          "textUz": "Monokultura nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Bitta ekinning uzoq yillar ekilishi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Ekinlarni navbatma-navbat almashlab ekish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yerni qiyalikka ko‘ndalang haydash",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Dalaga foydali hasharotlarni chiqarish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bitta ekinning uzoq yillar ekilishi (monokultura) tuproqni bir tomonlama kambag‘allashtiradi"
+        },
+        {
+          "textUz": "Ikkilamchi sho‘rlanish qanday yuzaga keladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Shamol o‘simliksiz maydonlarda tuproq zarralarini uchiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yog‘in qiyalikdagi tuproqning ustki qatlamini yuvadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Sizot suvi bug‘lanib, tuzlar tuproq ustida to‘planadi",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Beda ildizi bakteriyalari tuproqni azot bilan boyitadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Issiq havoda bu suv tuproq kapillyarlari orqali yer yuzasiga chiqib bug‘lanadi, unda erigan tuzlar esa tuproqning ustki qatlamida to‘planadi. Bu jarayon ikkilamchi sho‘rlanish deb ataladi."
+        },
+        {
+          "textUz": "Shamol eroziyasi yana qanday nomlanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Evtrofikatsiya",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Deflyatsiya",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Monokultura",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ikkilamchi sho‘rlanish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Shamol eroziyasi (deflyatsiya)"
+        },
+        {
+          "textUz": "Suv havzalarida evtrofikatsiya kuzatilganda nima sodir bo‘ladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Suv o‘tlari jadal ko‘payadi, erigan kislorod kamayadi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Suvda erigan kislorod miqdori keskin ortib ketadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Suv havzasidagi tuzlar to‘liq yuvilib, suv chuchuklashadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Suv o‘tlari butunlay yo‘qoladi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Natijada suv havzalarida evtrofikatsiya kuzatiladi: suv o‘tlari jadal ko‘payadi, ular chiriganda suvda erigan kislorod kamayadi."
+        },
+        {
+          "textUz": "Qaysilar metan manbai hisoblanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ihota daraxtzorlari",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tomchilatib sug‘orish tizimlari",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Biolaboratoriyalar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Chorvachilik va sholi dalalari",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Chorvachilik va sholi dalalari esa metan manbai hisoblanadi."
+        },
+        {
+          "textUz": "Parchalanishga chidamli pestitsidlar qaysi organizmlarda ko‘proq miqdorda uchraydi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Pastki trofik darajadagi organizmlarda",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Faqat suv o‘tlarida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yuqori trofik darajadagi organizmlarda",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat tuproq bakteriyalarida",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Parchalanishga chidamli pestitsidlar oziq zanjiri bo‘ylab to‘planib, yuqori trofik darajadagi organizmlarda ko‘proq miqdorda uchraydi."
+        },
+        {
+          "textUz": "Biologik kurashda dalaga nima chiqariladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "DDT kabi parchalanishga chidamli pestitsidlar",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Trixogramma va brakon kabi foydali hasharotlar",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Azotli va fosforli mineral o‘g‘itlar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Zovur suvlari bilan aralashtirilgan kompost",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "biolaboratoriyalarda trixogramma va brakon kabi foydali hasharotlar ko‘paytirilib, dalaga chiqariladi"
+        },
+        {
+          "textUz": "Nima uchun bedadan keyin ekilgan ekinga kamroq azotli o‘g‘it kerak bo‘ladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tugunak bakteriyalar tuproqni azot bilan boyitadi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Beda tuproqdagi ortiqcha tuzlarni o‘zi bilan yuvib ketadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Beda ildizi zararkunandalarni butunlay yo‘q qilib yuboradi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Beda sug‘orish suvini bevosita ildiz zonasiga yetkazadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "beda ildizidagi tugunak bakteriyalar havodagi azotni o‘zlashtirib, tuproqni azot bilan boyitadi, shuning uchun bedadan keyin ekilgan ekinga kamroq azotli o‘g‘it kerak bo‘ladi"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Suvda yashovchi organizmlar qanday ataladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Gidrobiontlar",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Evribiontlar",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Mezobiota",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Redutsentlar",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Suvda yashovchi organizmlarga gidrobiontlar deyiladi."
+        },
+        {
+          "textUz": "Nima uchun fotosintez suvning faqat yuqori qatlamida kechadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Chuqurlikda kislorod ko‘payib ketadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Chuqurlikda harorat keskin ko‘tariladi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yorug‘lik suv qatlamida tez yutiladi",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Chuqurlikda suvning zichligi kamayadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "yorug‘lik esa suv qatlamida tez yutiladi. Shuning uchun fotosintez faqat yaxshi yoritilgan yuqori qatlamda kechadi."
+        },
+        {
+          "textUz": "Zamor hodisasi nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Baliqlarning uvildiriq tashlashi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Baliqlarning ommaviy nobud bo‘lishi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Suv sathining keskin ko‘tarilishi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Planktonning tubga cho‘kishi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "baliqlarning ommaviy nobud bo‘lishi — zamor hodisasi kuzatilishi mumkin"
+        },
+        {
+          "textUz": "Harorat ko‘tarilgan sari suvda kislorodning eruvchanligi qanday o‘zgaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ortadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "O‘zgarmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Avval ortadi, keyin o‘zgarmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Pasayadi",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "harorat ko‘tarilgan sari uning eruvchanligi pasayadi"
+        },
+        {
+          "textUz": "Suvning qaysi xususiyati tufayli suv havzalarida harorat sekin va kam o‘zgaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Issiqlik sig‘imining yuqoriligi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Sirt tarangligining kuchliligi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Kislorod miqdorining ko‘pligi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Yorug‘likni yaxshi o‘tkazishi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Suvning issiqlik sig‘imi yuqori bo‘lgani uchun suv havzalarida harorat havodagiga nisbatan sekin va kam o‘zgaradi"
+        },
+        {
+          "textUz": "Suv qatlamida muallaq yashab, oqim bilan passiv ko‘chadigan organizmlar qanday ataladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Nekton",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Bentos",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Plankton",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Perifiton",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Plankton — suv qatlamida muallaq holda yashab, oqim bilan passiv ko‘chadigan organizmlar."
+        },
+        {
+          "textUz": "Tog‘ daryolaridagi bentos hasharotlari lichinkalari oqimga qanday qarshi turadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Suv yuzasida sirt pardasiga tayanib",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yassi tanasi bilan toshlarga yopishib",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Gaz pufakchalari yordamida muallaq turib",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Oqim bilan passiv ko‘chib",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bu yerdagi bentos hasharotlari lichinkalarining tanasi yassi bo‘lib, toshlarga yopishib oqimga qarshi turadi."
+        },
+        {
+          "textUz": "Suv o‘lchagich qandala qaysi ekologik guruhga kiradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Bentos",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Perifiton",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Nekton",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Neyston",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Neyston — suvning sirt pardasi bilan bog‘liq organizmlar, masalan, suv o‘lchagich qandala."
+        },
+        {
+          "textUz": "Omilning faqat tor doiradagi o‘zgarishida yashay oladigan organizmlar qanday ataladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Evribiont",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Evrigalin",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Stenobiont",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Evriterm",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "tor doiradagina yashay oladiganlari stenobiont deyiladi"
+        },
+        {
+          "textUz": "Dengiz baliqlari ortiqcha tuzlarni qanday chiqaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Jabralar orqali",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Ko‘p miqdorda suyultirilgan siydik orqali",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Suzgichlar orqali",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Havo bo‘shliqlari orqali",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "ular dengiz suvini ichib, ortiqcha tuzlarni jabralar orqali chiqaradi"
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Tuproq qaysi muhitlar o‘rtasidagi oraliq muhit hisoblanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Atmosfera va kosmik muhit",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Suv va quruqlik-havo muhitlari",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Organizm va suv muhitlari",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Gidrosfera va okean tubi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Tuproq suv va quruqlik-havo muhitlari o‘rtasidagi oraliq muhit hisoblanadi."
+        },
+        {
+          "textUz": "Tuproq organizmlari uchun asosiy omillardan biri qaysi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Yorug‘lik",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ultrabinafsha nurlanish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Shovqin",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Aeratsiya (havo almashinuvi)",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Shu sababli tuproq organizmlari uchun yorug‘lik emas, balki namlik, aeratsiya (havo almashinuvi), mexanik tarkib va organik moddalar miqdori asosiy omil hisoblanadi."
+        },
+        {
+          "textUz": "Soz tuproq qanday xususiyatga ega?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Zich, suvni uzoq ushlaydi, yomon aeratsiyalanadi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Yengil, havo yaxshi o‘tadi, namlikni tez yo‘qotadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yorug‘likni chuqur qatlamlargacha o‘tkazadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Suvni ushlamaydi va tez quriydi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "soz tuproq esa zich bo‘lib, suvni uzoq ushlab turadi, ammo yomon aeratsiyalanadi"
+        },
+        {
+          "textUz": "Tuproqning qaysi qismida organizmlar eng ko‘p to‘plangan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tuproqning eng chuqur qatlamlarida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Sho‘rlangan, tuz to‘plangan qatlamda",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Ustki qismidagi chirindi (gumus) qatlamida",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Qumli, namlikni tez yo‘qotadigan qatlamda",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Tuproqning ustki qismidagi chirindi (gumus) qatlami organizmlar eng ko‘p to‘plangan qism hisoblanadi."
+        },
+        {
+          "textUz": "Nematodalar, kanalar va mayda hasharotlar qaysi o‘lcham guruhiga kiradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Mikrobiota",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Mezobiota",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Makrobiota",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Megabiota",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Mezobiota | nematodalar, kanalar, mayda hasharotlar"
+        },
+        {
+          "textUz": "Mikrobiota vakillari tuproqning qayerida yashaydi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tuproq zarrachalari yuzasidagi suv pardasida",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tuproq ichida o‘zi qurgan in va yo‘llarida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Tuproqni qazib hosil qilgan yo‘llari ichida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat tuproq yuzasidagi o‘simliklarda",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "tuproq zarrachalari yuzasidagi suv pardasida yashaydi"
+        },
+        {
+          "textUz": "Ko‘rsichqonning tuproq qazishga moslanishi qaysi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Uzun, siyrak mo‘ynasi va ingichka oyoqlari",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yaxshi rivojlangan katta ko‘zlari",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Keng kurakka o‘xshash old oyoqlari",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Yorqin teri pigmentlari",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Ko‘rsichqonning kalta va zich mo‘ynasi, keng kurakka o‘xshash old oyoqlari tuproq qazishga moslanishning klassik misolidir."
+        },
+        {
+          "textUz": "Cho‘l toshbaqasi yilning ko‘p qismini qanday o‘tkazadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Suv havzalarida suzib",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Faol oziqlanib",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Daraxt kovaklarida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "In ichida tinim holatida",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "cho‘l toshbaqasi bahorda qisqa vaqt faol bo‘lib, yilning qolgan qismini in ichida tinim holatida o‘tkazadi"
+        },
+        {
+          "textUz": "Dukkakli o‘simliklar ildizidagi tugunak bakteriyalar qanday vazifani bajaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tuproqni sho‘rlantiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Havodagi azotni o‘zlashtiradi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Tuproqdagi kislorodni ko‘paytiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tuproqni zichlashtiradi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Dukkakli o‘simliklar ildizidagi tugunak bakteriyalar havodagi azotni o‘zlashtiradi."
+        },
+        {
+          "textUz": "Yomg‘ir chuvalchanglari tuproqqa qanday ta’sir qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tuproqni yumshatadi, havo va suv o‘tkazuvchanligini yaxshilaydi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tuproqni zichlashtirib, aeratsiyani yomonlashtiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Tuproqdagi organik qoldiqlarni yer yuzasiga chiqarib quritadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tuproqda tuzlar to‘planishiga sabab bo‘ladi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Yomg‘ir chuvalchanglari tuproqni yumshatadi, uning havo va suv o‘tkazuvchanligini yaxshilaydi"
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Shovqin darajasi qanday birlikda o‘lchanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Gers (Gs)",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Atmosfera",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Desibel (dB)",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Foiz",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Shovqin darajasi desibel (dB) bilan o‘lchanadi."
+        },
+        {
+          "textUz": "Tovush chastotasi nimani belgilaydi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tovushning balandligini",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tovushning tarqalish masofasini",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Muhitning zichligini",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tovush manbaining turini",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Chastota gers (Gs) bilan o‘lchanadi va tovushning balandligini belgilaydi."
+        },
+        {
+          "textUz": "Inson eshitadigan chegaradan past chastotali tebranishlar qanday ataladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ultratovush",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Shovqin",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Desibel",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Infratovush",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Undan past chastotali tebranishlar infratovush, yuqori chastotalilari esa ultratovush deyiladi."
+        },
+        {
+          "textUz": "Desibel shkalasida 10 dB ga ortish nimani anglatadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Intensivlikning 10 foizga oshishini",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Intensivlikning o‘n marta oshishini",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Chastotaning o‘n marta oshishini",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Intensivlikning o‘zgarmasligini",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bu shkalada 10 dB ga ortish tovush intensivligining o‘n marta oshishini anglatadi"
+        },
+        {
+          "textUz": "Uzoq muddat davomida taxminan necha dB dan yuqori shovqin eshitish qobiliyati uchun xavfli hisoblanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "30 dB",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "40 dB",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "85 dB",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "60 dB",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Uzoq muddat davomida taxminan 85 dB dan yuqori shovqin ta’sirida bo‘lish eshitish qobiliyati uchun xavfli hisoblanadi."
+        },
+        {
+          "textUz": "Nima uchun tungi shovqin ayniqsa xavfli?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "U organizmning tiklanishiga xalaqit beradi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tunda shovqin desibelda o‘lchanmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Tunda tovush chastotasi infratovushga aylanadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tunda eshitish organi kuchliroq ishlaydi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Ayniqsa tungi shovqin xavfli, chunki u organizmning tiklanishiga xalaqit beradi."
+        },
+        {
+          "textUz": "Gavjum yo‘llar yaqinidagi shovqin qushlarga qanday ta’sir qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Qushlar shovqinli hududlarga ko‘proq ko‘chib keladi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Qushlar bir-birining ovozini yanada yaxshiroq eshitadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Qushlarga ham, boshqa hayvonlarga ham ta’sir qilmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ayrim turlar sayrash vaqtini yoki balandligini o‘zgartiradi",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "ayrim turlar sayrash vaqtini yoki balandligini o‘zgartiradi"
+        },
+        {
+          "textUz": "Shovqin to‘siqlari o‘rnatish shovqinni kamaytirishning qaysi yo‘nalishiga kiradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Manbada kamaytirish",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tarqalish yo‘lida kamaytirish",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Qabul qiluvchi joyda himoyalash",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Shovqin xaritasini tuzish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Tarqalish yo‘lida kamaytirish — shovqin to‘siqlari o‘rnatish"
+        },
+        {
+          "textUz": "Qaysi chora shovqinni manbada kamaytirishga kiradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ikki yoki uch qavatli oynalar o‘rnatish",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ko‘p qatorli yashil polosalar barpo etish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Sokin yo‘l qoplamalaridan foydalanish",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Yotoqxonalarni ko‘cha tomondan teskari joylashtirish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Manbada kamaytirish — transport vositalarining texnik holatini yaxshilash, sokin yo‘l qoplamalaridan foydalanish"
+        },
+        {
+          "textUz": "Toshkent kabi yirik shaharlarda shovqinning asosiy manbai nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Avtotransport",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Aeroport",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Maishiy texnika",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ko‘ngilochar maskanlar",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Toshkent kabi yirik shaharlarda shovqinning asosiy manbai avtotransport bo‘lib"
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Atmosferada tirik organizmlar asosan qaysi qatlamda keng tarqalgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ozon qatlamidan yuqorida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Atmosferaning eng yuqori qatlamlarida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat bulutlar ichida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Troposferada",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Tirik organizmlar asosan troposferada keng tarqalgan."
+        },
+        {
+          "textUz": "Chotqol tizmasidagi biosfera qo‘riqxonasi qanday maqsadda tashkil etilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Cho‘l ekotizimlarini qishloq xo‘jaligiga o‘zlashtirish uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tog‘ ekotizimlari va biologik xilma-xillikni saqlash uchun",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Orol dengizining qurigan tubini qayta tiklash uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Yer osti suvlari va neft qatlamlarini o‘rganish uchun",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Chotqol tizmasidagi biosfera qo‘riqxonasi tog‘ ekotizimlarini va ulardagi biologik xilma-xillikni saqlash maqsadida tashkil etilgan."
+        },
+        {
+          "textUz": "V. I. Vernadskiy barcha tirik organizmlar yig‘indisini nima deb atagan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tirik modda",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Noosfera",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Litosfera",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ozon qatlami",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Vernadskiy barcha tirik organizmlar yig‘indisini tirik modda deb atagan."
+        },
+        {
+          "textUz": "Yashil o‘simliklarning Quyosh energiyasini o‘zlashtirib, oziq zanjirlari bo‘ylab uzatishi tirik moddaning qaysi vazifasi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Gaz vazifasi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Destruktiv vazifa",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Energetik vazifa",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Konsentratsion vazifa",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Energetik vazifa — yashil o‘simliklar Quyosh energiyasini fotosintez orqali o‘zlashtirib, uni oziq zanjirlari bo‘ylab boshqa organizmlarga uzatadi."
+        },
+        {
+          "textUz": "Ohaktosh va bo‘r qatlamlari tirik moddaning qaysi vazifasi natijasida hosil bo‘lgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Energetik vazifa",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Konsentratsion vazifa",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Gaz vazifasi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Destruktiv vazifa",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Konsentratsion vazifa — organizmlar muhitdan ayrim kimyoviy elementlarni tanlab to‘playdi; ohaktosh va bo‘r qatlamlari ham shu jarayon natijasida hosil bo‘lgan."
+        },
+        {
+          "textUz": "Biosferaning yuqori chegarasi odatda nima bilan belgilanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Bulutlar qatlami bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Eng baland tog‘ cho‘qqilari bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Troposferaning quyi qismi bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ozon qatlami bilan",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Biosferaning yuqori chegarasi odatda ozon qatlami bilan belgilanadi."
+        },
+        {
+          "textUz": "Atmosferaning yuqori qatlamlariga ko‘tarilgan bakteriya va zamburug‘ sporalari qanday holatda bo‘ladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Faqat tinim holatida saqlanadi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Faol ko‘payib, yangi joylarga tarqaladi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Fotosintez qilib, kislorod ajratadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ozon hosil qiladi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "biroq ular u yerda faol hayot kechirmaydi, faqat tinim holatida saqlanadi"
+        },
+        {
+          "textUz": "Litosferada hayot tarqalish chegarasini belgilovchi asosiy omil qaysi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Yorug‘likning chuqurlik bilan ko‘payishi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ultrabinafsha nurlanishning kuchayishi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Chuqurlik bilan ortib boradigan harorat",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Kislorodning ortib borishi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bu chegaralarni belgilovchi asosiy omil — chuqurlik bilan ortib boradigan harorat."
+        },
+        {
+          "textUz": "Vernadskiy hayot quyuqlashgan qatlamlar qatoriga qaysi hududlarni kiritgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Cho‘llarni",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Baland tog‘ cho‘qqilarini",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Daryo deltalarini",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Okeanning ochiq chuqur qismlarini",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "daryo deltalari. Vernadskiy bunday hududlarni hayot quyuqlashgan qatlamlar deb atagan"
+        },
+        {
+          "textUz": "Noosfera deganda nima tushuniladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Aql-idrok bilan boshqariladigan biosfera",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Barcha tirik organizmlar yig‘indisi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Ozon qatlamidan yuqoridagi qobiq",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Okeanning yoritilgan ustki qatlami",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "noosfera, ya’ni aql-idrok bilan boshqariladigan biosfera"
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Orol dengizining qurigan tubida qaysi cho‘l shakllangan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Orolqum (Aralkum)",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Qizilqum",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Qoraqum",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Mirzacho‘l",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "qurigan tubida Orolqum (Aralkum) cho‘li shakllangan"
+        },
+        {
+          "textUz": "Orol dengizining suv muvozanati asosan nima bilan belgilanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Dengizdan oqib chiqadigan daryolar suvi bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yer osti suvlari va qishki yog‘inlar miqdori bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Daryolar keltiradigan suv va bug‘lanish nisbati bilan",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Dengizdagi baliqlar va suv o‘tlari soni bilan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "uning suv muvozanati asosan Amudaryo va Sirdaryo keltiradigan suv hamda dengiz yuzasidan bo‘ladigan bug‘lanish o‘rtasidagi nisbat bilan belgilanadi"
+        },
+        {
+          "textUz": "Amudaryo suvining bir qismi qaysi kanal orqali havzadan tashqariga yo‘naltirilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ko‘karal kanali",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Qoraqum kanali",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Sirdaryo kanali",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Mo‘ynoq kanali",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Masalan, Qoraqum kanali orqali Amudaryo suvining bir qismi boshqa hududlarga yo‘naltirilgan."
+        },
+        {
+          "textUz": "Paxta monokulturasi Orol inqiroziga qanday ta’sir ko‘rsatgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Suv sarfini yildan-yilga sezilarli kamaytirgan",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Dengizga keladigan suv miqdorini ko‘paytirgan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Kanallarni qoplamali qilishga va suv tejashga olib kelgan",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Suvga ehtiyojni doimiy yuqori darajada ushlab turgan",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "bu esa suvga bo‘lgan ehtiyojni doimiy ravishda yuqori darajada ushlab turgan"
+        },
+        {
+          "textUz": "Orol dengizi kichrayishi bilan Orolbo‘yi iqlimi qanday o‘zgargan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Kontinentalroq bo‘lib qolgan",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Yumshoqroq va namroq bo‘lgan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Qishlari iliqroq bo‘lgan",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "O‘suv davri uzaygan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Uning kichrayishi bilan Orolbo‘yi iqlimi kontinentalroq bo‘lib qolgan"
+        },
+        {
+          "textUz": "Mo‘ynoq kabi baliqchilik markazlarida qanday o‘zgarish ro‘y bergan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Baliq ovlash hajmi avvalgidan ikki baravar oshgan",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Dengiz qirg‘og‘i shaharga yanada yaqinlashgan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Baliq ovlash va qayta ishlash sanoati to‘xtagan",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Yangi baliq zavodlari qurilib, ish o‘rinlari ko‘paygan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Mo‘ynoq kabi baliqchilik markazlari dengizdan uzoqda qolib, baliq ovlash va qayta ishlash sanoati to‘xtagan"
+        },
+        {
+          "textUz": "Qurigan dengiz tubida saksovul ekishning ahamiyati nimada?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Dengiz suvini chuchuklashtirib, ichimlik suvi beradi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Qumni mustahkamlaydi va shamol tezligini pasaytiradi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Ko‘p suv talab qilib, tuproqdagi tuzlarni yuvadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Orol suvidagi baliq zaxiralarini tiklashga yordam beradi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "qumni mustahkamlaydi va shamol tezligini pasaytiradi. Natijada tuz va changning ko‘tarilishi kamayadi."
+        },
+        {
+          "textUz": "Ko‘karal to‘g‘oni qanday vazifani bajaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Amudaryo suvini Qoraqum orqali boshqa hududlarga yo‘naltiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Janubiy Orolni avvalgi hajmigacha to‘liq tiklagan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Amudaryo deltasidagi botqoqliklarni quritib yuboradi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Shimoliy qismni ajratib, Sirdaryo suvini ushlab qoladi",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Ko‘karal to‘g‘oni shimoliy qismni katta dengizdan ajratib, Sirdaryo suvini shu havzada ushlab qoladi."
+        },
+        {
+          "textUz": "2026-yil holatida Orolning qaysi qismi tiklanish alomatlarini ko‘rsatmoqda?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Janubiy Orol va Amudaryo deltasi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "O‘zbekiston tomonidagi qurigan dengiz tubi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Shimoliy Orol (Qozog‘iston hududidagi qism)",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Orolning barcha qismlari bir xil darajada",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Shimoliy Orol — Qozog‘iston hududidagi qism — tiklanish alomatlarini ko‘rsatmoqda."
+        },
+        {
+          "textUz": "Rasmiy ma’lumotga ko‘ra, 2026-yil 10-avgust holatida Shimoliy Oroldagi suv hajmi qancha bo‘lgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "18,9 milliard m³",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "23,4 milliard m³",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "34 milliard m³",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "8 milliard m³",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "2026-yil 10-avgust holatida Shimoliy Oroldagi suv hajmi 23,4 milliard m³ ga yetgan"
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Tabiat yodgorliklari nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Faqat tarixiy binolar va me’moriy obidalar",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Alohida ahamiyatga ega noyob tabiiy obyektlar",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Sanoat korxonalari joylashgan hududlar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Shahar ichidagi istirohat bog‘lari",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Tabiat yodgorliklari — ilmiy, ekologik, tarixiy yoki estetik jihatdan alohida ahamiyatga ega bo‘lgan noyob tabiiy obyektlardir."
+        },
+        {
+          "textUz": "Sangardak sharsharasi qayerda joylashgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Jizzax viloyatining Zomin tumanida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Navoiy viloyatidagi Sarmishsoy darasida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Toshkent viloyatining Xo‘jakent hududida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Surxondaryo viloyatining Sariosiyo tumanida",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Surxondaryo viloyatining Sariosiyo tumanida joylashgan Sangardak sharsharasi"
+        },
+        {
+          "textUz": "Tabiat yodgorligi qo‘riqxona yoki milliy bog‘dan nimasi bilan farq qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Noyob obyekt va atrofidagi kichik hudud muhofaza qilinadi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Obyekt emas, butun tabiiy majmua to‘liq muhofaza qilinadi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Obyekt atrofida hech qanday faoliyat cheklanmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat yovvoyi hayvonlar va ularning inlari muhofaza qilinadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "bu yerda butun tabiiy majmua emas, balki aniq bir noyob obyekt"
+        },
+        {
+          "textUz": "Xo‘jakent va Sayrob qadimiy chinorlari tabiat yodgorliklarining qaysi turiga misol?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Geologik",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Gidrologik",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Botanik",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Paleontologik",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Botanik | Qadimiy daraxtlar, noyob o‘simliklar o‘sadigan joylar | Xo‘jakent (Toshkent viloyati) va Sayrob (Surxondaryo viloyati) qadimiy chinorlari"
+        },
+        {
+          "textUz": "Sarmishsoy darasi tabiat yodgorliklarining qaysi turiga misol qilib keltirilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Gidrologik",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Botanik",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Paleontologik",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Kompleks",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Kompleks | Bir nechta tabiiy, ayrim hollarda tarixiy belgilarni o‘zida mujassam etgan majmualar | Sarmishsoy darasi (Navoiy viloyati)"
+        },
+        {
+          "textUz": "Sangardak sharsharasi kabi gidrologik obyektlar atrofida qanday sharoit yuzaga keladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Tuproq sho‘rlanishi kuchayib, o‘simliklar kamayadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Doimiy namlik saqlanib, qulay mikromuhit yaratiladi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Harorat keskin ko‘tarilib, namlik tanqisligi yuzaga keladi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Organizmlar soni keskin kamayadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "atrofida doimiy namlik saqlanadi, bu esa o‘simlik va hayvonot dunyosi uchun qulay mikromuhit yaratadi"
+        },
+        {
+          "textUz": "Yozyovon qumlari misolida qaysi landshaftlarning ahamiyatini ko‘rish mumkin?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Cho‘l landshaftlarining",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tog‘-o‘rmon landshaftlarining",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "To‘qay landshaftlarining",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Baland tog‘ o‘tloqlarining",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Yozyovon qumlari misolida cho‘l landshaftlarining ahamiyatini ko‘rish mumkin."
+        },
+        {
+          "textUz": "Quyidagilardan qaysi biri tabiat yodgorliklari uchun asosiy xavf omillaridan biri?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ekologik monitoring",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ekologik ta’lim",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Nazoratsiz turizm",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Raqamli xaritalash",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Asosiy xavf omillari qatoriga chiqindilarning tashlanishi, nazoratsiz turizm"
+        },
+        {
+          "textUz": "Nima uchun tabiat yodgorligi inson ta’siriga ayniqsa sezgir bo‘ladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Doim shahar markazida joylashgani uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Odatda kichik maydonni egallagani uchun",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Hech qachon muhofaza qilinmagani uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat cho‘l hududlarida joylashgani uchun",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Tabiat yodgorligi odatda kichik maydonni egallagani uchun bunday ta’sirlarga ayniqsa sezgir bo‘ladi."
+        },
+        {
+          "textUz": "Sun’iy intellekt yordamida olingan tahlil natijalari bilan nima qilish zarur?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ishonchli ilmiy manbalar bilan tekshirish",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tekshirmasdan muhofaza rejasiga kiritish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat sayyohlarga tarqatish",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Yakuniy ilmiy xulosa sifatida qabul qilish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Sun’iy intellekt yordamida olingan tahlil natijalarini esa har doim ishonchli ilmiy manbalar bilan tekshirish zarur."
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Hayvonlar ekotizimlarda qanday vazifalarni bajaradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ozon qatlamini hosil qilib, nurlanishni yutadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tuproqni sho‘rlantirib, unumdorligini pasaytiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Changlatish va urug‘ tarqatishda qatnashadi",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat iqlimni o‘zgartirishda qatnashadi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Hayvonlar ekotizimlarda oziq zanjiri, changlatish, urug‘ tarqatish, tabiiy muvozanatni saqlash kabi muhim vazifalarni bajaradi."
+        },
+        {
+          "textUz": "Quyidagilardan qaysi biri hayvonlarning kamayib ketishiga sabab bo‘ladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Brakonerlik",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Ekologik monitoring",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Reintroduksiya",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Turni “Qizil kitob”ga kiritish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Hayvonlarning kamayib ketishiga brakonerlik, yashash muhitining buzilishi"
+        },
+        {
+          "textUz": "Milliy bog‘ qanday hudud?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Xo‘jalik faoliyati taqiqlangan, asosan ilmiy tadqiqot olib boriladigan hudud",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Tabiat muhofazasi ta’lim, ilmiy tadqiqot va turizm bilan uyg‘unlashgan hudud",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Alohida noyob tabiiy obyekt va uning atrofidagi kichik hudud",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Ov qilish va xo‘jalik faoliyati cheklanmaydigan hudud",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "milliy bog‘ — tabiatni muhofaza qilish ekologik ta’lim, ilmiy tadqiqot va tartibga solingan turizm bilan uyg‘unlashtirilgan hudud"
+        },
+        {
+          "textUz": "Buyurtmaxonada faoliyat qanday tartibga solinadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Har qanday faoliyat doimiy ravishda qat’iy taqiqlanadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ov qilish rag‘batlantiriladi va cheklanmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Turizm asosiy maqsad bo‘lib, cheklovlar yo‘q",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Muhofaza obyektiga zarar yetkazuvchi ishlar cheklanadi",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Buyurtmaxonalarda barcha faoliyat to‘liq taqiqlanmasligi mumkin, lekin muhofaza qilinayotgan obyektlarga zarar yetkazuvchi ishlar cheklanadi."
+        },
+        {
+          "textUz": "Biosfera rezervati qanday qismlardan iborat?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Qat’iy muhofaza yadrosi, bufer va barqaror xo‘jalik hududlari",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Faqat qat’iy muhofaza etiladigan yadro hududi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Bitta noyob tabiiy obyekt va uning atrofi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat sayyohlar dam oladigan rekreatsiya zonalari",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "biosfera rezervati — qat’iy muhofaza etiladigan yadro, uni o‘rab turuvchi bufer va inson barqaror xo‘jalik yuritadigan hududlarni birlashtirgan majmua"
+        },
+        {
+          "textUz": "Milliy bog‘ hududi qaysi funksional zonalarga ajratiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Sanoat, savdo va turar joy qurilishi zonalari",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ov qilish, baliq ovlash va o‘rmon kesish zonalari",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Qat’iy muhofaza, rekreatsiya va xo‘jalik zonalari",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat qat’iy muhofaza zonasi, boshqa zona yo‘q",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "qat’iy muhofaza zonasi, tartibga solingan rekreatsiya zonasi, xo‘jalik zonasi"
+        },
+        {
+          "textUz": "Ugom-Chotqol milliy bog‘i qaysi viloyatda joylashgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Jizzax viloyatida",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Buxoro viloyatida",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Surxondaryo viloyatida",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Toshkent viloyatida",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Toshkent viloyatidagi Ugom-Chotqol milliy bog‘i"
+        },
+        {
+          "textUz": "“Qizil kitob” nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Ov qilishga ruxsat etilgan turlar haqidagi rasmiy ro‘yxat",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yo‘qolish xavfi ostidagi turlar haqidagi rasmiy hujjat",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Mamlakatdagi hayvonot bog‘lari va ekomarkazlar ro‘yxati",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Qishloq xo‘jaligi zararkunandalari haqidagi qo‘llanma",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "“Qizil kitob” — noyob va yo‘qolib ketish xavfi ostidagi o‘simlik va hayvon turlari ro‘yxati"
+        },
+        {
+          "textUz": "Reintroduksiya nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Noyob turni “Qizil kitob”ga rasman kiritish jarayoni",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Yovvoyi hayvonlarni tabiatdan hayvonot bog‘iga ko‘chirish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Sun’iy sharoitda o‘stirilgan hayvonlarni tabiatga qaytarish",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Milliy bog‘ hududini funksional zonalarga ajratish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bunday markazlarda o‘stirilgan hayvonlarni keyinchalik tabiatga qaytarish — reintroduksiya"
+        },
+        {
+          "textUz": "Buxoro bug‘usining taqdiri nima bilan bevosita bog‘liq?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "To‘qay o‘rmonlarining saqlanishi bilan",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Tog‘ archazorlarining saqlanishi bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Qizilqum cho‘lining kengayishi bilan",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Orolda baliqchilikning tiklanishi bilan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Buxoro bug‘usining taqdiri Amudaryo va Zarafshon vodiylaridagi to‘qay o‘rmonlarining saqlanishi bilan bevosita bog‘liq."
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "O‘simliklar fotosintez jarayonida nima qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Kislorodni yutib, karbonat angidrid hosil qiladi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Kislorod hosil qiladi, karbonat angidridni yutadi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat azotni o‘zlashtiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Metan ajratib chiqaradi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "O‘simliklar fotosintez jarayonida kislorod hosil qiladi, karbonat angidridni yutadi"
+        },
+        {
+          "textUz": "Qo‘riqxonaning asosiy maqsadi nima?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Turizmni rivojlantirib, daromad olish",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Xo‘jalik faoliyatini kengaytirish va rag‘batlantirish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yerlarni qishloq xo‘jaligi uchun tayyorlash",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Tabiiy jarayonlarni inson aralashuvisiz saqlash",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Asosiy maqsad tabiiy jarayonlarni inson aralashuvisiz yoki minimal aralashuv bilan saqlashdir."
+        },
+        {
+          "textUz": "Tabiiy majmualarni etalon sifatida saqlash nima uchun kerak?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Inson ta’siridagi o‘zgarishlar darajasini baholash uchun",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Noyob o‘simliklarni yig‘ib, sotishni yo‘lga qo‘yish uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Sayyohlar sonini ko‘paytirib, turizmni rivojlantirish uchun",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Yaylovlarni kengaytirib, chorvani ko‘paytirish uchun",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "inson ta’siri kuchli bo‘lgan hududlarni qo‘riqxonadagi tabiiy holat bilan solishtirib, o‘zgarishlar darajasini baholash mumkin"
+        },
+        {
+          "textUz": "Endemik turlar qanday turlar?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Butun dunyoda keng tarqalgan, har joyda uchraydigan turlar",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Boshqa qit’alardan inson tomonidan keltirilgan turlar",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat ma’lum, nisbatan cheklangan hududda tarqalgan turlar",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat botanika bog‘larida o‘stiriladigan turlar",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Endemik turlar — faqat ma’lum, nisbatan cheklangan hududda tarqalgan turlar."
+        },
+        {
+          "textUz": "Qaysi qo‘riqxona xalqaro biosfera rezervatlari tarmog‘iga kiritilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Zarafshon qo‘riqxonasi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Chotqol qo‘riqxonasi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Kitob qo‘riqxonasi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Nurota qo‘riqxonasi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Toshkent viloyatidagi Chotqol qo‘riqxonasi xalqaro biosfera rezervatlari tarmog‘iga kiritilgan."
+        },
+        {
+          "textUz": "Zarafshon qo‘riqxonasida asosan qaysi ekotizimlar muhofaza etiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "To‘qay o‘rmonlari",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Archa o‘rmonlari",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Geologik obyektlar",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Yong‘oqzorlar",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Zarafshon | Samarqand viloyati, Zarafshon daryosi bo‘yi | To‘qay o‘rmonlari"
+        },
+        {
+          "textUz": "Nima uchun kesilgan yoki yonib ketgan archazorning tiklanishi uzoq vaqt talab qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Archa faqat cho‘l sharoitida o‘sadi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Archa suv rejimining o‘zgarishiga juda sezgir",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Archa faqat botanika bog‘larida ko‘payadi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Archa sekin o‘sadi",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Archa sekin o‘sadi, shuning uchun kesilgan yoki yonib ketgan archazorning tiklanishi uzoq vaqt talab qiladi."
+        },
+        {
+          "textUz": "To‘qay o‘rmonlarining ahamiyati nimada?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Cho‘lda ko‘chma qumlarni mustahkamlaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Geologik obyektlarni yemirilishdan saqlaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Daryo bo‘ylarida sohilni yemirilishdan saqlaydi",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Baland tog‘larda qor to‘planishini kamaytiradi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "To‘qay o‘rmonlari esa daryo bo‘ylarida sohilni yemirilishdan saqlaydi"
+        },
+        {
+          "textUz": "Qo‘riqxonadan tashqarida o‘simlik qoplamini saqlash choralaridan biri qaysi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Yaylovlarda chorvani navbatma-navbat boqish",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Chorvani doimo bir yaylovda boqish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Tog‘ lolalarini terib sotishni ko‘paytirish",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Cho‘lda saksovulzorlarni kesish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "yaylovlarda chorvani navbatma-navbat boqish orqali o‘simlik qoplamining tiklanishiga imkon berish"
+        },
+        {
+          "textUz": "Nima uchun o‘simlik qoplamini faqat qo‘riqxonalar orqali to‘liq saqlab bo‘lmaydi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Qo‘riqxonalarda o‘simliklar umuman o‘smaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "O‘simliklarning katta qismi qo‘riqxonadan tashqarida o‘sadi",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Qo‘riqxonalarda hech qanday ilmiy kuzatuv olib borilmaydi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Qo‘riqxonalar faqat yovvoyi hayvonlarni muhofaza qiladi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "chunki o‘simliklarning katta qismi qo‘riqlanmaydigan hududlarda o‘sadi"
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "titleUz": "Test",
+      "questions": [
+        {
+          "textUz": "Qaysi yo‘nalish 2026–2030-yillarga mo‘ljallangan ustuvor umummilliy loyihalar orasida alohida o‘rin tutadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "“Ko‘k osmon”",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "“Toza daryo”",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "“Yashil makon”",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "“Oltin kuz”",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Ular orasida “Toza havo”, “Yashil makon” va “Eko-madaniyat” yo‘nalishlari alohida o‘rin tutadi."
+        },
+        {
+          "textUz": "Rasmiy ma’lumotlarda havo ifloslanishining asosiy sabablari sifatida nimalar ko‘rsatilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Sanoat, transport, uglerod yoqilg‘isi va tabiiy omillar",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Faqat maishiy chiqindilar va oziq-ovqat qoldiqlari",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Yashil maydonlar va bog‘larning kengayishi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Quyosh panellari va shamol stansiyalarining ko‘payishi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Asosiy sabablar sifatida sanoat, uglerod yoqilg‘isidan foydalanish, transport vositalari sonining ko‘payishi va tabiiy omillar ko‘rsatilgan."
+        },
+        {
+          "textUz": "2030-yilgacha O‘zbekistonda umumiy yashillik darajasini qancha qilish maqsad qilingan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "10 foizdan 20 foizgacha oshirish",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "20 foizdan 25 foizgacha oshirish",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "30 foizdan 50 foizgacha oshirish",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "14,2 foizdan 30 foizgacha oshirish",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "umumiy yashillik darajasini 14,2 foizdan 30 foizgacha oshirish"
+        },
+        {
+          "textUz": "2026-yil boshidagi rasmiy ma’lumotga ko‘ra, keyingi besh yilda qancha quvvatli quyosh, shamol va gidroelektr stansiyalari ishga tushirilgan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "1 ming MW",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "6 ming MW",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "10 ming MW",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "30 ming MW",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "keyingi besh yilda 6 ming MW quvvatli quyosh, shamol va gidroelektr stansiyalari ishga tushirilgan"
+        },
+        {
+          "textUz": "2025-yil qanday yil deb e’lon qilingan?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "“Toza havo va yashil makon yili”",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "“Ekologik ta’lim va madaniyat yili”",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "“Atrof-muhitni asrash va yashil iqtisodiyot yili”",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "“Yashil energetika va chiqindisiz iqtisodiyot yili”",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "2025-yilning “Atrof-muhitni asrash va yashil iqtisodiyot yili” deb e’lon qilinishi"
+        },
+        {
+          "textUz": "Orolbo‘yida barpo etilayotgan saksovul o‘rmonzorlari qanday foyda beradi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Qumni mustahkamlab, tuz va chang ko‘chishini kamaytiradi",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Dengizni avvalgi hajmigacha qayta to‘ldiradi",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Shamol bilan havoga ko‘proq tuz va chang chiqaradi",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Sizot suvlarini ko‘tarib, tuproqni sho‘rlantiradi",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Bunday o‘rmonzorlar qumni mustahkamlaydi, tuz va chang ko‘chishini kamaytiradi"
+        },
+        {
+          "textUz": "Suv tanqisligi sharoitida qaysi chora alohida ahamiyat kasb etadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Kanallardagi suv yo‘qotishlariga e’tibor bermaslik",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Suv hisobini raqamlashtirish",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "textUz": "Suv sarfini hisobga olishni to‘xtatish",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Faqat ko‘proq suv talab qiladigan ekinlarni ekish",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "suv hisobini raqamlashtirish"
+        },
+        {
+          "textUz": "“Yashil makon” loyihasida ekologik natija nimaga bog‘liq?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Faqat ekilgan ko‘chatlar soniga, boshqa omillarga emas",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Faqat ko‘chatlarning narxi va qayerdan keltirilganiga",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Faqat ekish kuni va ekuvchilar soniga",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Parvarish, sug‘orish va mahalliy iqlimga mos tur tanlashga ham",
+              "isCorrect": true
+            }
+          ],
+          "evidence": "Biroq ekologik natija faqat ekilgan ko‘chatlar soni bilan belgilanmaydi: ularni parvarishlash, sug‘orish va mahalliy iqlimga mos turlarni tanlash ham hal qiluvchi ahamiyatga ega."
+        },
+        {
+          "textUz": "Qayta tiklanuvchi energiya manbalari nimaga xizmat qiladi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Yoqilg‘iga qaramlikni va issiqxona gazlarini kamaytirishga",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "textUz": "Issiqxona gazlari chiqarilishini yanada oshirishga",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "An’anaviy yoqilg‘ilarga qaramlikni kuchaytirishga",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "textUz": "Suv tanqisligi va havo ifloslanishini kuchaytirishga",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Qayta tiklanuvchi energiya manbalari an’anaviy yoqilg‘ilarga qaramlikni kamaytirish va issiqxona gazlari chiqarilishini cheklashga xizmat qiladi."
+        },
+        {
+          "textUz": "Ma’ruzaga ko‘ra ekologik madaniyat qayerdan boshlanadi?",
+          "options": [
+            {
+              "key": "A",
+              "textUz": "Oliy ta’lim muassasasidan",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "textUz": "Ish joyidan",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "textUz": "Oiladan",
+              "isCorrect": true
+            },
+            {
+              "key": "D",
+              "textUz": "Davlat tashkilotlaridan",
+              "isCorrect": false
+            }
+          ],
+          "evidence": "Ekologik madaniyat oiladan boshlanadi"
+        }
+      ]
+    }
+  ]
+}

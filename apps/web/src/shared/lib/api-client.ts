@@ -3,6 +3,7 @@ import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axio
 
 import { env } from '@/shared/config/env';
 import { useAuthStore, type AuthUser } from '@/shared/stores/auth-store';
+import { PREVIEW_HEADER, parentBridge, previewGroupId } from './preview';
 
 type Retry = InternalAxiosRequestConfig & { _retry?: boolean; _skipAuthRetry?: boolean };
 
@@ -59,6 +60,7 @@ let refreshInFlight: Promise<AuthRefreshResult> | null = null;
 export function refreshAuthSession(
   client: AxiosInstance = apiClient,
 ): Promise<AuthRefreshResult> {
+  if (previewGroupId()) return refreshPreview(client);
   refreshInFlight ??= (async () => {
     try {
       const { data } = await client.post<{
@@ -87,6 +89,32 @@ export function refreshAuthSession(
   return refreshInFlight;
 }
 
+/**
+ * Talaba ko'rinishi (iframe): token ota oynadan olinadi, foydalanuvchi esa
+ * /auth/me orqali — server unga talaba rollarini qaytaradi.
+ */
+function refreshPreview(client: AxiosInstance): Promise<AuthRefreshResult> {
+  refreshInFlight ??= (async () => {
+    try {
+      const bridge = parentBridge();
+      if (!bridge) throw new ApiError({ title: 'Ko‘rish oynasi topilmadi', status: 401 });
+      const store = useAuthStore.getState();
+      let token = await bridge.token();
+      if (token === store.accessToken) token = await bridge.refresh();
+      const { data } = await client.get<{ data: AuthUser }>('/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+        _skipAuthRetry: true,
+      } as never);
+      store.setAccessToken(token, 600);
+      store.setUser(data.data);
+      return { accessToken: token, expiresIn: 600, user: data.data };
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 export function createApiClient(): AxiosInstance {
   const client = axios.create({
     baseURL: env.NEXT_PUBLIC_API_URL,
@@ -108,6 +136,8 @@ export function createApiClient(): AxiosInstance {
         // Sessiya yo'q yoki tarmoq xatosi — so'rov tokensiz ketadi, odatdagi oqim.
       }
     }
+    const preview = previewGroupId();
+    if (preview) config.headers[PREVIEW_HEADER] = preview;
     const token = useAuthStore.getState().accessToken;
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;

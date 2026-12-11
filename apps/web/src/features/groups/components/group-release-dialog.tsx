@@ -1,11 +1,12 @@
 'use client';
 
-import type { GroupWithTeacherDto, LessonDto, ModuleDto } from '@eco/shared';
+import type { GroupWithTeacherDto } from '@eco/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Loader2, Lock, Trash2, Unlock } from 'lucide-react';
 import { useState } from 'react';
 
 import { groupsApi } from '@/features/groups/api/groups-api';
+import { useLessons } from '@/features/learning/hooks/use-learning';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -16,12 +17,8 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
-import { ApiError, apiClient } from '@/shared/lib/api-client';
+import { ApiError } from '@/shared/lib/api-client';
 import { formatDateTime } from '@/shared/lib/format-date';
-
-interface Envelope<T> {
-  data: T;
-}
 
 interface Props {
   open: boolean;
@@ -31,37 +28,12 @@ interface Props {
 
 export function GroupReleaseDialog({ open, onOpenChange, group }: Props) {
   const qc = useQueryClient();
-  const [targetKind, setTargetKind] = useState<'lesson' | 'module'>('module');
   const [targetId, setTargetId] = useState('');
   const [opensAt, setOpensAt] = useState('');
   const [status, setStatus] = useState<'LOCKED' | 'SCHEDULED' | 'OPEN'>('OPEN');
 
-  const { data: bindings } = useQuery({
-    queryKey: ['groups', group.id, 'courses'],
-    queryFn: () => groupsApi.courseBindings(group.id),
-    enabled: open,
-  });
-
-  // Barcha biriktirilgan kurslar modullari va darslari
-  const { data: modulesByCourse } = useQuery({
-    queryKey: ['groups', group.id, 'course-modules'],
-    queryFn: async () => {
-      const res: Array<{ courseName: string; modules: ModuleDto[]; lessons: LessonDto[] }> = [];
-      for (const b of bindings ?? []) {
-        const [mods, lessons] = await Promise.all([
-          apiClient
-            .get<Envelope<ModuleDto[]>>(`/courses/${b.courseId}/modules`)
-            .then((r) => r.data.data),
-          apiClient
-            .get<Envelope<LessonDto[]>>(`/courses/${b.courseId}/lessons`)
-            .then((r) => r.data.data),
-        ]);
-        res.push({ courseName: b.course.nameUz, modules: mods, lessons });
-      }
-      return res;
-    },
-    enabled: open && (bindings?.length ?? 0) > 0,
-  });
+  // Mavzular barcha guruhlarga umumiy.
+  const { data: lessons } = useLessons(open);
 
   const { data: releases } = useQuery({
     queryKey: ['groups', group.id, 'releases'],
@@ -72,7 +44,7 @@ export function GroupReleaseDialog({ open, onOpenChange, group }: Props) {
   const upsertMut = useMutation({
     mutationFn: () =>
       groupsApi.upsertRelease(group.id, {
-        [targetKind + 'Id']: targetId,
+        lessonId: targetId,
         opensAt: opensAt ? new Date(opensAt).toISOString() : null,
         status,
       }),
@@ -95,13 +67,9 @@ export function GroupReleaseDialog({ open, onOpenChange, group }: Props) {
         ? removeMut.error.problem.title ?? 'Xatolik'
         : null;
 
-  const allModules = (modulesByCourse ?? []).flatMap((c) =>
-    c.modules.map((m) => ({ id: m.id, label: `${c.courseName} › ${m.titleUz}` })),
-  );
-  const allLessons = (modulesByCourse ?? []).flatMap((c) =>
-    c.lessons.map((l) => ({ id: l.id, label: `${c.courseName} › ${l.titleUz}` })),
-  );
-  const options = targetKind === 'module' ? allModules : allLessons;
+  const allLessons = (lessons ?? [])
+    .filter((l) => !l.archivedAt)
+    .map((l) => ({ id: l.id, label: `${l.orderIndex + 1}-mavzu: ${l.titleUz}` }));
 
   const statusBadge = (s: 'LOCKED' | 'SCHEDULED' | 'OPEN') => {
     const map: Record<typeof s, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
@@ -129,23 +97,12 @@ export function GroupReleaseDialog({ open, onOpenChange, group }: Props) {
           <div className="rounded-lg border border-border/60 bg-secondary/30 p-3">
             <div className="grid grid-cols-5 gap-2">
               <select
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-                value={targetKind}
-                onChange={(e) => {
-                  setTargetKind(e.target.value as 'lesson' | 'module');
-                  setTargetId('');
-                }}
-              >
-                <option value="module">Modul</option>
-                <option value="lesson">Dars</option>
-              </select>
-              <select
-                className="col-span-2 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                className="col-span-3 rounded-md border border-border bg-background px-3 py-2 text-sm"
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
               >
-                <option value="">— tanlang —</option>
-                {options.map((o) => (
+                <option value="">— mavzuni tanlang —</option>
+                {allLessons.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
                   </option>
@@ -180,15 +137,12 @@ export function GroupReleaseDialog({ open, onOpenChange, group }: Props) {
           <div className="rounded-lg border border-border/60">
             {!releases || releases.length === 0 ? (
               <div className="p-6 text-center text-sm text-muted-foreground">
-                Reja yo‘q — darslar default ochiq
+                Reja yo‘q — mavzular odatda ochiq
               </div>
             ) : (
               <ul className="divide-y divide-border/60">
                 {releases.map((r) => {
-                  const label =
-                    r.moduleId
-                      ? allModules.find((m) => m.id === r.moduleId)?.label ?? '— modul —'
-                      : allLessons.find((l) => l.id === r.lessonId)?.label ?? '— dars —';
+                  const label = allLessons.find((l) => l.id === r.lessonId)?.label ?? '— mavzu —';
                   return (
                     <li key={r.id} className="flex items-center justify-between gap-2 p-3">
                       <div className="min-w-0 flex-1">

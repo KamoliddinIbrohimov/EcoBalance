@@ -11,7 +11,6 @@ import {
   Activity,
   BookOpen,
   Building2,
-  ClipboardList,
   FileText,
   Leaf,
   Users,
@@ -76,15 +75,14 @@ export default function DashboardPage() {
   }
 
   if (!canRead) {
-    return <UnderDevelopment description="Ushbu bo'lim faqat administrator uchun." />;
+    return <UnderDevelopment description="Ushbu bo'lim faqat o'qituvchi uchun." />;
   }
 
   const kpis = overview
     ? [
         { label: 'Foydalanuvchilar', value: String(overview.totals.users), icon: Users, tone: 'primary' },
         { label: 'Tashkilotlar', value: String(overview.totals.organizations), icon: Building2, tone: 'info' },
-        { label: 'Kurslar', value: String(overview.totals.courses), icon: BookOpen, tone: 'warning' },
-        { label: 'Darslar', value: String(overview.totals.lessons), icon: ClipboardList, tone: 'primary' },
+        { label: 'Mavzular', value: String(overview.totals.lessons), icon: BookOpen, tone: 'warning' },
         {
           label: 'Materiallar',
           value: `${overview.totals.materials} · ${formatSize(overview.totals.materialsSizeBytes)}`,
@@ -103,16 +101,16 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Boshqaruv paneli</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Administrator uchun operatsion umumiy ko&apos;rinish.
+            O&apos;qituvchi uchun operatsion umumiy ko&apos;rinish.
           </p>
         </div>
       </div>
 
       {/* KPI */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {overviewLoading || !overview ? (
           <>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+            {[1, 2, 3, 4].map((i) => (
               <Card key={i} className="h-24 animate-pulse p-5" />
             ))}
           </>

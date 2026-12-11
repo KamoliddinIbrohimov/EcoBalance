@@ -1,0 +1,36 @@
+1
+00:00:03,200 --> 00:00:06,800
+«Topshiriqlar» bo'limida «Yangi topshiriq» ni bosing va guruhni tanlang.
+
+2
+00:00:06,800 --> 00:00:10,399
+TASK turi — matn yoki fayl bilan javob. Sarlavhani kiriting.
+
+3
+00:00:10,399 --> 00:00:13,799
+Topshiriq tavsifini yozing.
+
+4
+00:00:13,799 --> 00:00:17,199
+Xohlasangiz, topshiriqni kurs, modul va darsga biriktiring.
+
+5
+00:00:17,199 --> 00:00:20,799
+Muddatni belgilang va «Yaratish» ni bosing — topshiriq ro'yxatda paydo bo'ladi.
+
+6
+00:00:20,799 --> 00:00:25,599
+Taymerli topshiriq uchun TIMED turini tanlang.
+
+7
+00:00:25,599 --> 00:00:29,199
+Sarlavha va tavsifni kiriting.
+
+8
+00:00:29,199 --> 00:00:32,599
+Ochilish oynasini (boshlanish va yopilish) va taymerni daqiqada belgilang — masalan, 20.
+
+9
+00:00:32,599 --> 00:00:35,999
+Ikkala topshiriq ro'yxatda: TASK va TIMED. «Baholash» tugmasi tekshiruvni ochadi.
+

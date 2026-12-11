@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../infra/prisma.service';
-import { HIGHER_EDUCATION } from '../courses/course-access.service';
-import type { KnowledgeChunk } from './assistant-replies';
+import { STUDENT_LESSON_WHERE } from '../lessons/lesson-access.service';
+import { plainText } from './assistant-rules';
+
+export interface KnowledgeChunk {
+  source: string;
+  text: string;
+}
 
 interface CorpusChunk extends KnowledgeChunk {
   normalized: string;
@@ -51,8 +56,8 @@ function split(text: string): string[] {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Token-tejamkor RAG: nashr qilingan kurslar, darslar va materiallar matni
- * (`course_materials.content_text`) bo'laklarga bo'linib xotirada keshlanadi;
+ * Token-tejamkor RAG: nashr qilingan mavzular va ularning materiallari matni
+ * (`lesson_materials.content_text`) bo'laklarga bo'linib xotirada keshlanadi;
  * savolning kalit so'zlariga eng mos 3 bo'lak AI kontekstiga qo'shiladi.
  */
 @Injectable()
@@ -99,17 +104,22 @@ export class KnowledgeService {
   private async corpus(): Promise<CorpusChunk[]> {
     if (this.cache && Date.now() - this.cache.at < CACHE_TTL_MS) return this.cache.chunks;
 
-    const courses = await this.prisma.course.findMany({
-      where: { isPublished: true, educationLevel: HIGHER_EDUCATION },
+    const lessons = await this.prisma.lesson.findMany({
+      where: STUDENT_LESSON_WHERE,
+      orderBy: { orderIndex: 'asc' },
       select: {
-        nameUz: true,
-        descriptionUz: true,
-        lessons: {
-          where: { archivedAt: null, isPublished: true },
-          orderBy: { orderIndex: 'asc' },
-          select: { orderIndex: true, titleUz: true, objectiveUz: true, theoryUz: true, procedureUz: true },
-        },
+        orderIndex: true,
+        titleUz: true,
+        objectiveUz: true,
+        theoryUz: true,
+        procedureUz: true,
         materials: { where: { contentText: { not: null } }, select: { fileName: true, contentText: true } },
+        // Mavzu darajasidagi topshiriqlar (barcha guruhlarga umumiy) — guruhga xos topshiriqlar umumiy bazaga kirmaydi.
+        assignments: {
+          where: { groupId: null, kind: 'TASK' },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { titleUz: true, descriptionUz: true },
+        },
       },
     });
 
@@ -117,18 +127,19 @@ export class KnowledgeService {
     const add = (source: string, text: string) => {
       for (const part of split(text)) chunks.push({ source, text: part, normalized: normalize(part) });
     };
-    for (const c of courses) {
-      if (c.descriptionUz) add(`Kurs "${c.nameUz}"`, `${c.nameUz}: ${c.descriptionUz}`);
-      for (const l of c.lessons) {
-        const procedure = Array.isArray(l.procedureUz) ? l.procedureUz.filter((p) => typeof p === 'string') : [];
-        const parts = [
-          l.objectiveUz ? `Maqsad: ${l.objectiveUz}` : '',
-          l.theoryUz ?? '',
-          procedure.length ? `Topshiriqlar: ${procedure.join('; ')}` : '',
-        ].filter(Boolean);
-        add(`${c.nameUz} > ${l.orderIndex}-dars: ${l.titleUz}`, `${l.titleUz}. ${parts.join(' ')}`);
+    for (const l of lessons) {
+      const label = `${l.orderIndex + 1}-mavzu: ${l.titleUz}`;
+      const procedure = Array.isArray(l.procedureUz) ? l.procedureUz.filter((p) => typeof p === 'string') : [];
+      const parts = [
+        l.objectiveUz ? `Maqsad: ${l.objectiveUz}` : '',
+        l.theoryUz ? plainText(l.theoryUz) : '',
+        procedure.length ? `Topshiriqlar: ${procedure.join('; ')}` : '',
+      ].filter(Boolean);
+      add(label, `${l.titleUz}. ${parts.join(' ')}`);
+      for (const m of l.materials) add(`${label} > fayl: ${m.fileName}`, m.contentText!);
+      for (const t of l.assignments) {
+        add(`${label} > topshiriq: ${t.titleUz}`, `${t.titleUz}. ${plainText(t.descriptionUz ?? '')}`);
       }
-      for (const m of c.materials) add(`${c.nameUz} > fayl: ${m.fileName}`, m.contentText!);
     }
 
     this.cache = { chunks, at: Date.now() };

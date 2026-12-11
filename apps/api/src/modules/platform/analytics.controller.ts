@@ -14,7 +14,7 @@ const auditQuerySchema = z.object({
 });
 
 @Controller('analytics')
-@Roles('SUPER_ADMIN')
+@Roles('TEACHER')
 export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 

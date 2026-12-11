@@ -13,7 +13,7 @@ import { type Actor, Client, type ClientInfo, CurrentActor, Roles } from '../aut
 import { UsersService } from './users.service';
 
 @Controller('users')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
@@ -43,14 +43,14 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @Roles('SUPER_ADMIN')
+  @Roles('TEACHER')
   deactivate(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor, @Client() client: ClientInfo) {
     return this.users.deactivate(id, actor, client);
   }
 }
 
 @Controller('roles')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class RolesController {
   constructor(private readonly users: UsersService) {}
 

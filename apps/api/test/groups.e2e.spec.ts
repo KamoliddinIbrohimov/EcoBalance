@@ -1,9 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
-import type { ContentVisibility } from '@prisma/client';
-
 import type { PrismaService } from '../src/infra/prisma.service';
 import { StudentGroupService, isReleaseOpenNow } from '../src/modules/groups/release-policy';
-import { type Http, createApp, createUser, loginAdmin } from './app';
+import { type Http, createApp, createLessonRow, createUser, loginAdmin } from './app';
 
 type User = Awaited<ReturnType<typeof createUser>>;
 
@@ -27,13 +25,6 @@ describe('groups', () => {
     return res.body.data as { id: string; teacherId: string };
   }
 
-  async function createCourse(ownerId: string, visibility: ContentVisibility = 'PRIVATE') {
-    seq += 1;
-    return prisma.course.create({
-      data: { slug: `kurs-${seq}-${Date.now()}`, nameUz: `Kurs ${seq}`, educationLevel: 'oliy-talim', ownerId, visibility },
-    });
-  }
-
   beforeAll(async () => {
     ({ app, http, prisma } = await createApp());
     admin = (await loginAdmin(http)).token;
@@ -43,9 +34,11 @@ describe('groups', () => {
   afterAll(() => app.close());
 
   describe('CRUD va egalik', () => {
-    it("o'qituvchi o'z guruhini yaratadi, teacherId e'tiborga olinmaydi", async () => {
-      const g = await createGroup(teacher.token, { teacherId: otherTeacher.id });
+    it("o'qituvchi guruh yaratadi: teacherId bermasa yoki o'zi bo'lsa — o'ziga", async () => {
+      const g = await createGroup(teacher.token);
       expect(g.teacherId).toBe(teacher.id);
+      const self = await createGroup(teacher.token, { teacherId: teacher.id });
+      expect(self.teacherId).toBe(teacher.id);
 
       const detail = await http.get(`/api/v1/groups/${g.id}`).set(as(teacher.token)).expect(200);
       expect(detail.body.data).toMatchObject({
@@ -57,32 +50,35 @@ describe('groups', () => {
       });
     });
 
-    it('SA teacherId bersa — shu o‘qituvchiga; bermasa 400', async () => {
-      await http.post('/api/v1/groups').set(as(admin)).send({ nameUz: 'SA guruh' }).expect(400);
-      const g = await createGroup(admin, { teacherId: teacher.id });
-      expect(g.teacherId).toBe(teacher.id);
+    it('boshqa o‘qituvchi teacherId sifatida berilsa — shu o‘qituvchiga; talaba/yo‘q ID — 404', async () => {
+      const g = await createGroup(teacher.token, { teacherId: otherTeacher.id });
+      expect(g.teacherId).toBe(otherTeacher.id);
+      const student = await createUser(http, teacher.token, 'STUDENT');
+      await http.post('/api/v1/groups').set(as(teacher.token)).send({ nameUz: 'Xato', teacherId: student.id }).expect(404);
+      await http.post('/api/v1/groups').set(as(student.token)).send({ nameUz: 'Talaba guruhi' }).expect(403);
     });
 
-    it("begona guruh — 404 (ko'rish, tahrirlash, o'chirish, ichki ro'yxatlar)", async () => {
+    it("boshqa o'qituvchining guruhi ham ochiq (ko'rish, ichki ro'yxatlar, tahrirlash, o'chirish)", async () => {
       const g = await createGroup(otherTeacher.token);
       const t = as(teacher.token);
-      await http.get(`/api/v1/groups/${g.id}`).set(t).expect(404);
-      await http.patch(`/api/v1/groups/${g.id}`).set(t).send({ nameUz: 'Buzildi' }).expect(404);
-      await http.delete(`/api/v1/groups/${g.id}`).set(t).expect(404);
-      for (const sub of ['members', 'courses', 'quizzes', 'releases']) {
-        await http.get(`/api/v1/groups/${g.id}/${sub}`).set(t).expect(404);
+      await http.get(`/api/v1/groups/${g.id}`).set(t).expect(200);
+      for (const sub of ['members', 'quizzes', 'releases']) {
+        await http.get(`/api/v1/groups/${g.id}/${sub}`).set(t).expect(200);
       }
-      // SA hammasini ko'radi
-      await http.get(`/api/v1/groups/${g.id}`).set(as(admin)).expect(200);
+      // Kurs biriktirish endpointlari olib tashlangan.
+      await http.get(`/api/v1/groups/${g.id}/courses`).set(t).expect(404);
+      await http.patch(`/api/v1/groups/${g.id}`).set(t).send({ nameUz: 'Yangilandi' }).expect(200);
+      await http.delete(`/api/v1/groups/${g.id}`).set(t).expect(204);
+      await http.get(`/api/v1/groups/${g.id}`).set(as(otherTeacher.token)).expect(404);
     });
 
-    it("ro'yxat sahifalangan va faqat o'zinikilar", async () => {
+    it("ro'yxat sahifalangan va barcha guruhlarni o'z ichiga oladi", async () => {
       const mine = await createGroup(teacher.token);
       const theirs = await createGroup(otherTeacher.token);
       const res = await http.get('/api/v1/groups?page=1&perPage=100').set(as(teacher.token)).expect(200);
       const ids = res.body.data.map((g: { id: string }) => g.id);
       expect(ids).toContain(mine.id);
-      expect(ids).not.toContain(theirs.id);
+      expect(ids).toContain(theirs.id);
       expect(res.body.meta).toMatchObject({ page: 1, perPage: 100, total: ids.length, totalPages: 1 });
 
       const small = await http.get('/api/v1/groups?page=1&perPage=1').set(as(teacher.token)).expect(200);
@@ -91,8 +87,9 @@ describe('groups', () => {
 
       const filtered = await http
         .get(`/api/v1/groups?teacherId=${otherTeacher.id}&perPage=100`)
-        .set(as(admin))
+        .set(as(teacher.token))
         .expect(200);
+      expect(filtered.body.data.map((g: { id: string }) => g.id)).toContain(theirs.id);
       expect(filtered.body.data.every((g: { teacherId: string }) => g.teacherId === otherTeacher.id)).toBe(true);
     });
 
@@ -141,61 +138,53 @@ describe('groups', () => {
       await http.post(`/api/v1/groups/${b.id}/members`).set(t).send({ studentId: student.id }).expect(201);
     });
 
-    it("o'qituvchi begona talabani yoki o'qituvchini qo'sha olmaydi", async () => {
+    it("o'qituvchi boshqa o'qituvchi yaratgan talabani qo'sha oladi, o'qituvchini — yo'q", async () => {
       const g = await createGroup(teacher.token);
       const foreign = await createUser(http, otherTeacher.token, 'STUDENT');
       const t = as(teacher.token);
-      await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: foreign.id }).expect(404);
       await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: otherTeacher.id }).expect(404);
       await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: 'xato' }).expect(422);
-      // SA istalgan talabani qo'sha oladi
-      await http.post(`/api/v1/groups/${g.id}/members`).set(as(admin)).send({ studentId: foreign.id }).expect(201);
+      await http.post(`/api/v1/groups/${g.id}/members`).set(as(foreign.token)).send({ studentId: foreign.id }).expect(403);
+      await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: foreign.id }).expect(201);
     });
   });
 
-  describe('kurs biriktirish', () => {
-    it("o'ziniki va LIBRARY — mumkin, begona PRIVATE — 404", async () => {
-      const g = await createGroup(teacher.token);
+  describe('mavzu testlari', () => {
+    it('yangi guruhga mavzulardagi nashr etilgan testlar avtomatik ochiladi (qoralama va arxiv — yo‘q)', async () => {
       const t = as(teacher.token);
-      const own = await createCourse(teacher.id);
-      const library = await createCourse(otherTeacher.id, 'LIBRARY');
-      const privateForeign = await createCourse(otherTeacher.id);
-
-      const res = await http.post(`/api/v1/groups/${g.id}/courses/${own.id}`).set(t).expect(201);
-      expect(res.body.data).toEqual({ courseId: own.id, groupId: g.id });
-      await http.post(`/api/v1/groups/${g.id}/courses/${library.id}`).set(t).expect(201);
-      await http.post(`/api/v1/groups/${g.id}/courses/${privateForeign.id}`).set(t).expect(404);
-      await http.post(`/api/v1/groups/${g.id}/courses/${own.id}`).set(t).expect(409);
-
-      const list = await http.get(`/api/v1/groups/${g.id}/courses`).set(t).expect(200);
-      expect(list.body.data).toHaveLength(2);
-      expect(list.body.data[0]).toEqual({
-        courseId: own.id,
-        groupId: g.id,
-        course: { id: own.id, slug: own.slug, nameUz: own.nameUz, isPublished: false },
-      });
-
-      await http.delete(`/api/v1/groups/${g.id}/courses/${own.id}`).set(t).expect(204);
-      await http.delete(`/api/v1/groups/${g.id}/courses/${own.id}`).set(t).expect(404);
-    });
-
-    it('kurs biriktirilganda darslaridagi nashr etilgan testlar ham guruhga ochiladi', async () => {
-      const t = as(teacher.token);
-      const g = await createGroup(teacher.token);
-      const course = await createCourse(teacher.id);
-      const lesson = await prisma.lesson.create({
-        data: { courseId: course.id, orderIndex: 0, lessonType: 'MARUZA', titleUz: 'Kirish' },
-      });
+      const lesson = await createLessonRow(prisma, { titleUz: 'Kirish' });
+      const archivedLesson = await createLessonRow(prisma, { titleUz: 'Arxiv', archivedAt: new Date() });
       const published = await prisma.quiz.create({
         data: { titleUz: 'Kirish diagnostikasi', lessonId: lesson.id, ownerId: teacher.id, isPublished: true },
       });
-      await prisma.quiz.create({
+      const draft = await prisma.quiz.create({
         data: { titleUz: 'Qoralama', lessonId: lesson.id, ownerId: teacher.id, isPublished: false },
       });
+      const archived = await prisma.quiz.create({
+        data: { titleUz: 'Arxiv testi', lessonId: archivedLesson.id, ownerId: teacher.id, isPublished: true },
+      });
+      const standalone = await prisma.quiz.create({ data: { titleUz: 'Mustaqil', ownerId: teacher.id, isPublished: true } });
 
-      await http.post(`/api/v1/groups/${g.id}/courses/${course.id}`).set(t).expect(201);
+      const g = await createGroup(teacher.token);
       const quizzes = await http.get(`/api/v1/groups/${g.id}/quizzes`).set(t).expect(200);
-      expect(quizzes.body.data.map((q: { quizId: string }) => q.quizId)).toEqual([published.id]);
+      const bound = quizzes.body.data.map((q: { quizId: string }) => q.quizId);
+      expect(bound).toContain(published.id);
+      for (const q of [draft, archived, standalone]) expect(bound).not.toContain(q.id);
+    });
+
+    it('mavzu testi nashr etilganda barcha guruhlarga ochiladi', async () => {
+      const t = as(teacher.token);
+      const g = await createGroup(teacher.token);
+      const lesson = await createLessonRow(prisma, { titleUz: 'Keyin nashr' });
+      const quiz = await prisma.quiz.create({
+        data: { titleUz: 'Kech test', lessonId: lesson.id, ownerId: teacher.id, isPublished: false },
+      });
+      const before = await http.get(`/api/v1/groups/${g.id}/quizzes`).set(t).expect(200);
+      expect(before.body.data.map((q: { quizId: string }) => q.quizId)).not.toContain(quiz.id);
+
+      await http.patch(`/api/v1/quizzes/${quiz.id}`).set(t).send({ isPublished: true }).expect(200);
+      const after = await http.get(`/api/v1/groups/${g.id}/quizzes`).set(t).expect(200);
+      expect(after.body.data.map((q: { quizId: string }) => q.quizId)).toContain(quiz.id);
     });
   });
 
@@ -207,7 +196,10 @@ describe('groups', () => {
       const foreign = await prisma.quiz.create({ data: { titleUz: 'Begona', ownerId: otherTeacher.id } });
       const opensAt = '2030-01-01T09:00:00.000Z';
 
-      await http.post(`/api/v1/groups/${g.id}/quizzes/${foreign.id}`).set(t).send({}).expect(404);
+      await http.post(`/api/v1/groups/${g.id}/quizzes/0190f5c2-0000-7000-8000-000000000000`).set(t).send({}).expect(404);
+      // Boshqa o'qituvchining testini ham biriktirsa bo'ladi.
+      await http.post(`/api/v1/groups/${g.id}/quizzes/${foreign.id}`).set(t).send({}).expect(201);
+      await http.delete(`/api/v1/groups/${g.id}/quizzes/${foreign.id}`).set(t).expect(204);
       await http
         .post(`/api/v1/groups/${g.id}/quizzes/${quiz.id}`)
         .set(t)
@@ -243,8 +235,9 @@ describe('groups', () => {
         .send({ maxAttempts: null })
         .expect(200);
 
+      // Yangi guruhga mavzulardagi nashr etilgan testlar ham avtomatik ochilgan — faqat shu testni tekshiramiz.
       const list = await http.get(`/api/v1/groups/${g.id}/quizzes`).set(t).expect(200);
-      expect(list.body.data).toEqual([
+      expect(list.body.data.filter((q: { quizId: string }) => q.quizId === quiz.id)).toEqual([
         {
           quizId: quiz.id,
           groupId: g.id,
@@ -262,28 +255,17 @@ describe('groups', () => {
   });
 
   describe('dars ochilishi (release)', () => {
-    it('yaratish/yangilash, xabar, o‘chirish va begona release', async () => {
+    it('yaratish/yangilash, xabar, o‘chirish va boshqa guruh release’i', async () => {
       const g = await createGroup(teacher.token);
       const t = as(teacher.token);
-      const course = await createCourse(teacher.id);
-      const mod = await prisma.module.create({ data: { courseId: course.id, orderIndex: 0, titleUz: 'Modul 1' } });
-      const lesson = await prisma.lesson.create({
-        data: { courseId: course.id, moduleId: mod.id, orderIndex: 0, lessonType: 'MARUZA', titleUz: 'Kirish' },
-      });
+      const lesson = await createLessonRow(prisma, { titleUz: 'Kirish' });
+      const lesson2 = await createLessonRow(prisma, { titleUz: 'Davomi' });
       const student = await createUser(http, teacher.token, 'STUDENT');
       await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: student.id }).expect(201);
 
-      // Kurs biriktirilmagan
-      await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ lessonId: lesson.id, status: 'OPEN' }).expect(400);
-      await http.post(`/api/v1/groups/${g.id}/courses/${course.id}`).set(t).expect(201);
-
       // Validatsiya
       await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ status: 'OPEN' }).expect(422);
-      await http
-        .post(`/api/v1/groups/${g.id}/releases`)
-        .set(t)
-        .send({ lessonId: lesson.id, moduleId: mod.id, status: 'OPEN' })
-        .expect(422);
+      await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ lessonId: 'yaroqsiz', status: 'OPEN' }).expect(422);
       await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ lessonId: lesson.id, status: 'SCHEDULED' }).expect(400);
       await http
         .post(`/api/v1/groups/${g.id}/releases`)
@@ -299,7 +281,6 @@ describe('groups', () => {
       expect(locked.body.data).toMatchObject({
         groupId: g.id,
         lessonId: lesson.id,
-        moduleId: null,
         opensAt: null,
         closesAt: null,
         status: 'LOCKED',
@@ -316,10 +297,10 @@ describe('groups', () => {
       const notes = await prisma.notification.findMany({ where: { userId: student.id, type: 'RELEASE_OPEN' } });
       expect(notes).toHaveLength(1);
 
-      const modRelease = await http
+      const laterRelease = await http
         .post(`/api/v1/groups/${g.id}/releases`)
         .set(t)
-        .send({ moduleId: mod.id, status: 'SCHEDULED', opensAt: '2030-01-01T00:00:00.000Z' })
+        .send({ lessonId: lesson2.id, status: 'SCHEDULED', opensAt: '2030-01-01T00:00:00.000Z' })
         .expect(200);
 
       const list = await http.get(`/api/v1/groups/${g.id}/releases`).set(t).expect(200);
@@ -327,11 +308,10 @@ describe('groups', () => {
 
       // Begona guruh release'ini o'z guruhi ID'si orqali o'chirib bo'lmaydi
       const other = await createGroup(teacher.token);
-      await http.delete(`/api/v1/groups/${other.id}/releases/${modRelease.body.data.id}`).set(t).expect(404);
-      await http.delete(`/api/v1/groups/${g.id}/releases/${modRelease.body.data.id}`).set(as(otherTeacher.token)).expect(404);
-
-      await http.delete(`/api/v1/groups/${g.id}/releases/${modRelease.body.data.id}`).set(t).expect(204);
-      await http.delete(`/api/v1/groups/${g.id}/releases/${modRelease.body.data.id}`).set(t).expect(404);
+      await http.delete(`/api/v1/groups/${other.id}/releases/${laterRelease.body.data.id}`).set(t).expect(404);
+      // Boshqa o'qituvchi ham o'chira oladi.
+      await http.delete(`/api/v1/groups/${g.id}/releases/${laterRelease.body.data.id}`).set(as(otherTeacher.token)).expect(204);
+      await http.delete(`/api/v1/groups/${g.id}/releases/${laterRelease.body.data.id}`).set(t).expect(404);
       const after = await http.get(`/api/v1/groups/${g.id}/releases`).set(t).expect(200);
       expect(after.body.data.map((r: { id: string }) => r.id)).toEqual([opened.body.data.id]);
     });
@@ -348,32 +328,21 @@ describe('groups', () => {
       expect(isReleaseOpenNow({ status: 'SCHEDULED', opensAt: null, closesAt: null }, now)).toBe(false);
     });
 
-    it('talaba guruhi, kurs va dars ochiqligi (dars release modulnikidan ustun)', async () => {
+    it('talaba guruhi va dars ochiqligi', async () => {
       const svc = app.get(StudentGroupService);
       const g = await createGroup(teacher.token);
       const t = as(teacher.token);
-      const course = await createCourse(teacher.id);
-      const mod = await prisma.module.create({ data: { courseId: course.id, orderIndex: 0, titleUz: 'M' } });
-      const l1 = await prisma.lesson.create({
-        data: { courseId: course.id, moduleId: mod.id, orderIndex: 0, lessonType: 'AMALIY', titleUz: 'L1' },
-      });
-      const l2 = await prisma.lesson.create({
-        data: { courseId: course.id, moduleId: mod.id, orderIndex: 1, lessonType: 'AMALIY', titleUz: 'L2' },
-      });
-      const free = await prisma.lesson.create({
-        data: { courseId: course.id, orderIndex: 2, lessonType: 'AMALIY', titleUz: 'L3' },
-      });
+      const l1 = await createLessonRow(prisma, { titleUz: 'L1' });
+      const l2 = await createLessonRow(prisma, { titleUz: 'L2' });
+      const free = await createLessonRow(prisma, { titleUz: 'L3' });
       const student = await createUser(http, teacher.token, 'STUDENT');
 
       expect(await svc.activeGroupId(student.id)).toBeNull();
       await http.post(`/api/v1/groups/${g.id}/members`).set(t).send({ studentId: student.id }).expect(201);
       expect(await svc.activeGroupId(student.id)).toBe(g.id);
-      expect(await svc.hasCourse(student.id, course.id)).toBe(false);
-      await http.post(`/api/v1/groups/${g.id}/courses/${course.id}`).set(t).expect(201);
-      expect(await svc.hasCourse(student.id, course.id)).toBe(true);
 
-      await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ moduleId: mod.id, status: 'LOCKED' }).expect(200);
       await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ lessonId: l1.id, status: 'OPEN' }).expect(200);
+      await http.post(`/api/v1/groups/${g.id}/releases`).set(t).send({ lessonId: l2.id, status: 'LOCKED' }).expect(200);
       expect(await svc.isLessonOpen(g.id, l1)).toBe(true);
       expect(await svc.isLessonOpen(g.id, l2)).toBe(false);
       expect(await svc.isLessonOpen(g.id, free)).toBe(true);

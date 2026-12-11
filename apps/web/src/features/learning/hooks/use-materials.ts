@@ -4,33 +4,33 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { materialsApi } from '../api/materials-api';
 
-const MAT_KEY = (courseId: string) => ['learning', 'materials', courseId] as const;
+export const MATERIALS_KEY = ['learning', 'materials'] as const;
 
-export function useCourseMaterials(courseId: string | undefined) {
+/** Barcha ko'rinadigan mavzu materiallari (bitta so'rov — sahifalar lessonId bo'yicha filtrlaydi). */
+export function useMaterials(enabled = true) {
   return useQuery({
-    queryKey: courseId ? MAT_KEY(courseId) : ['learning', 'materials', 'none'],
-    queryFn: () => (courseId ? materialsApi.list(courseId) : Promise.resolve([])),
-    enabled: !!courseId,
+    queryKey: [...MATERIALS_KEY, 'all'],
+    queryFn: () => materialsApi.list(),
+    enabled,
   });
 }
 
-export function useUploadMaterial(courseId: string) {
+export function useUploadMaterial() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ file, lessonId }: { file: File; lessonId?: string }) =>
-      materialsApi.upload(courseId, file, lessonId),
+    mutationFn: ({ file, lessonId }: { file: File; lessonId: string }) => materialsApi.upload(lessonId, file),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: MAT_KEY(courseId) });
+      void qc.invalidateQueries({ queryKey: MATERIALS_KEY });
     },
   });
 }
 
-export function useRemoveMaterial(courseId: string) {
+export function useRemoveMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => materialsApi.remove(id),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: MAT_KEY(courseId) });
+      void qc.invalidateQueries({ queryKey: MATERIALS_KEY });
     },
   });
 }

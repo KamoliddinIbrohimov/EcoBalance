@@ -4,7 +4,7 @@ import type { PrismaClient } from '@prisma/client';
 
 import { StorageService } from '../src/infra/storage.service';
 import { NotificationsService } from '../src/modules/platform/notifications.service';
-import { type FakeStorage, type Http, createApp, createUser, loginAdmin } from './app';
+import { type FakeStorage, type Http, createApp, createLessonRow, createUser, loginAdmin } from './app';
 
 describe('platform', () => {
   let app: INestApplication;
@@ -26,7 +26,7 @@ describe('platform', () => {
   });
   afterAll(async () => {
     await prisma.platformSetting.deleteMany({
-      where: { key: { in: ['AI_API_KEY', 'AI_MODEL', 'AI_MAX_TOKENS', 'AI_SYSTEM_PROMPT', 'home_card_eco_image'] } },
+      where: { key: { in: ['AI_API_KEY', 'AI_MODEL', 'AI_MAX_TOKENS', 'AI_SYSTEM_PROMPT', 'home_card_eco_image', 'landing_teachers'] } },
     });
     await app.close();
   });
@@ -85,21 +85,31 @@ describe('platform', () => {
     });
 
     it('notifyRole — faqat shu roldagi faol foydalanuvchilarga', async () => {
-      const n = await app.get(NotificationsService).notifyRole('SUPER_ADMIN', {
-        type: 'QUIZ_SUBMITTED',
-        titleUz: 'Yangi test topshirildi',
-        bodyUz: 'B',
+      const inactive = await createUser(http, admin, 'TEACHER');
+      await prisma.user.update({ where: { id: inactive.id }, data: { isActive: false } });
+      const activeTeachers = await prisma.user.count({
+        where: { isActive: true, roles: { some: { role: { slug: 'TEACHER' } } }, id: { not: teacher.id } },
       });
-      expect(n).toBe(1);
+
+      const n = await app.get(NotificationsService).notifyRole(
+        'TEACHER',
+        { type: 'QUIZ_SUBMITTED', titleUz: 'Yangi test topshirildi', bodyUz: 'B' },
+        [teacher.id],
+      );
+      expect(n).toBe(activeTeachers);
       const list = await http.get('/api/v1/notifications').set(as(admin)).expect(200);
       expect(list.body.data[0].type).toBe('QUIZ_SUBMITTED');
+      for (const userId of [inactive.id, student.id, teacher.id]) {
+        expect(await prisma.notification.count({ where: { userId, type: 'QUIZ_SUBMITTED' } })).toBe(0);
+      }
     });
   });
 
   describe('settings/ai', () => {
-    it('faqat SUPER_ADMIN', async () => {
-      await http.get('/api/v1/settings/ai').set(as(teacher.token)).expect(403);
-      await http.patch('/api/v1/settings/ai').set(as(teacher.token)).send({ aiModel: 'x' }).expect(403);
+    it("faqat o'qituvchi; talaba — 403", async () => {
+      await http.get('/api/v1/settings/ai').set(as(teacher.token)).expect(200);
+      await http.get('/api/v1/settings/ai').set(as(student.token)).expect(403);
+      await http.patch('/api/v1/settings/ai').set(as(student.token)).send({ aiModel: 'x' }).expect(403);
     });
 
     it("kalit maskalanadi, xom holda hech qachon qaytmaydi", async () => {
@@ -133,6 +143,27 @@ describe('platform', () => {
       await http.patch('/api/v1/settings/ai').set(as(admin)).send({ aiMaxTokens: 0 }).expect(422);
     });
 
+    it("kalit bazada shifrlangan; tekshiruvdan o'tmagan kalit saqlanmaydi; o'chirish", async () => {
+      const key = 'sk-ant-api03-sealed0123456789abcdef';
+      await http.patch('/api/v1/settings/ai').set(as(admin)).send({ aiApiKey: key }).expect(200);
+      const row = await prisma.platformSetting.findUnique({ where: { key: 'AI_API_KEY' } });
+      expect(row?.value.startsWith('v1:')).toBe(true);
+      expect(row?.value).not.toContain('sealed0123');
+      const view = await http.get('/api/v1/settings/ai').set(as(admin)).expect(200);
+      expect(view.body.data.config).toMatchObject({ apiKeySet: true, apiKeySource: 'db', apiKey: expect.stringMatching(/cdef$/) });
+
+      const bad = await http.patch('/api/v1/settings/ai').set(as(admin)).send({ aiApiKey: 'sk-ant-bad-key-0123456789' }).expect(400);
+      expect(bad.body.title).toContain("noto'g'ri");
+      await http.patch('/api/v1/settings/ai').set(as(admin)).send({ aiApiKey: 'sk-ant-admin01-xyz0123456789' }).expect(400);
+      await http.patch('/api/v1/settings/ai').set(as(admin)).send({ aiApiKey: 'random-key-0123456789' }).expect(400);
+      // Muvaffaqiyatsiz urinishlar eski kalitni buzmaydi.
+      expect((await prisma.platformSetting.findUnique({ where: { key: 'AI_API_KEY' } }))?.value).toBe(row?.value);
+
+      const removed = await http.patch('/api/v1/settings/ai').set(as(admin)).send({ removeApiKey: true }).expect(200);
+      expect(removed.body.data.config.apiKeySource).not.toBe('db');
+      expect(await prisma.platformSetting.findUnique({ where: { key: 'AI_API_KEY' } })).toBeNull();
+    });
+
     it('Gemini kaliti prefiksdan aniqlanadi, claude modeli Gemini standartiga almashadi', async () => {
       const res = await http
         .patch('/api/v1/settings/ai')
@@ -150,14 +181,14 @@ describe('platform', () => {
       png = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: '#2e7d32' } }).png().toBuffer();
     });
 
-    it("yuklash faqat SA; rasm public bucket'da, eskisi o'chiriladi", async () => {
+    it("yuklash faqat o'qituvchi; rasm public bucket'da, eskisi o'chiriladi", async () => {
       const storage = app.get(StorageService) as unknown as FakeStorage;
       const empty = await http.get('/api/v1/settings/home-media').set(as(student.token)).expect(200);
       expect(empty.body.data).toEqual({ ecoImageUrl: null, eduImageUrl: null });
 
       await http
         .post('/api/v1/settings/home-media')
-        .set(as(teacher.token))
+        .set(as(student.token))
         .field('cardKey', 'eco')
         .attach('file', png, { filename: 'a.png', contentType: 'image/png' })
         .expect(403);
@@ -193,7 +224,7 @@ describe('platform', () => {
       await new Promise((r) => setTimeout(r, 5));
       const second = await http
         .post('/api/v1/settings/home-media')
-        .set(as(admin))
+        .set(as(teacher.token))
         .field('cardKey', 'eco')
         .attach('file', png, { filename: 'b.png', contentType: 'image/png' })
         .expect(201);
@@ -217,33 +248,30 @@ describe('platform', () => {
   });
 
   describe('analytics', () => {
-    it('overview va audit-recent — faqat SA', async () => {
-      await http.get('/api/v1/analytics/overview').set(as(teacher.token)).expect(403);
+    it("overview va audit-recent — faqat o'qituvchi", async () => {
+      await http.get('/api/v1/analytics/overview').set(as(student.token)).expect(403);
       await http.get('/api/v1/analytics/audit-recent').set(as(student.token)).expect(403);
 
-      const res = await http.get('/api/v1/analytics/overview').set(as(admin)).expect(200);
+      const res = await http.get('/api/v1/analytics/overview').set(as(teacher.token)).expect(200);
       const o = res.body.data;
       expect(o.totals).toMatchObject({
         users: expect.any(Number),
         organizations: expect.any(Number),
-        courses: expect.any(Number),
         lessons: expect.any(Number),
         ecoReports: expect.any(Number),
-        levels: expect.any(Number),
         materials: expect.any(Number),
         materialsSizeBytes: expect.any(Number),
       });
+      expect(o.totals).not.toHaveProperty('modules');
       expect(o.totals.users).toBeGreaterThanOrEqual(3);
       expect(o.registrationsLast30Days).toHaveLength(30);
       expect(o.usersByRole.map((r: { role: string }) => r.role)).toEqual(
-        expect.arrayContaining(['SUPER_ADMIN', 'TEACHER', 'STUDENT']),
+        expect.arrayContaining(['TEACHER', 'STUDENT']),
       );
+      expect(o.totals).not.toHaveProperty('courses');
+      expect(o).not.toHaveProperty('coursesByLevel');
       for (const k of [
         'orgsByType',
-        'coursesByLevel',
-        'lessonsByLevel',
-        'lessonsByType',
-        'materialsByLevel',
         'ecoReportsByCategory',
         'ecoReportsByStatus',
       ]) {
@@ -259,16 +287,16 @@ describe('platform', () => {
   });
 
   describe('eco-reports (faqat o‘qish)', () => {
-    it("SA sahifalangan ro'yxatni filtr bilan oladi, boshqalar — 403", async () => {
+    it("o'qituvchi sahifalangan ro'yxatni filtr bilan oladi, talaba — 403", async () => {
       await prisma.ecoReport.createMany({
         data: [
           { reportedBy: adminId, category: 'WATER', riskLevel: 'HIGH', descriptionUz: 'Ariq ifloslangan', latitude: 41.3 },
           { reportedBy: adminId, category: 'WASTE', riskLevel: 'LOW', descriptionUz: 'Chiqindi', status: 'RESOLVED' },
         ],
       });
-      await http.get('/api/v1/eco-reports').set(as(teacher.token)).expect(403);
+      await http.get('/api/v1/eco-reports').set(as(student.token)).expect(403);
 
-      const all = await http.get('/api/v1/eco-reports?page=1&perPage=5').set(as(admin)).expect(200);
+      const all = await http.get('/api/v1/eco-reports?page=1&perPage=5').set(as(teacher.token)).expect(200);
       expect(all.body.meta).toMatchObject({ page: 1, perPage: 5, total: 2, totalPages: 1 });
 
       const water = await http.get('/api/v1/eco-reports?category=WATER').set(as(admin)).expect(200);
@@ -288,7 +316,7 @@ describe('platform', () => {
   });
 
   describe('news (faqat o‘qish)', () => {
-    it("nashr qilinganlar hammaga, qoralamalar faqat SA'ga", async () => {
+    it("nashr qilinganlar hammaga, qoralamalar faqat o'qituvchiga", async () => {
       const published = await prisma.news.create({
         data: {
           titleUz: 'Nashr',
@@ -320,6 +348,88 @@ describe('platform', () => {
       await http.get(`/api/v1/news/${draft.id}`).set(as(admin)).expect(200);
       await http.get(`/api/v1/news/${published.id}`).set(as(student.token)).expect(200);
       await http.post('/api/v1/news').set(as(admin)).send({}).expect(404);
+    });
+  });
+
+  describe('public/home', () => {
+    it("tokensiz ochiladi: faqat nashr etilgan mavzular, foydalanuvchi ma'lumotisiz", async () => {
+      const stamp = Date.now();
+      const visible = await createLessonRow(prisma, { titleUz: `Ochiq mavzu ${stamp}` });
+      const hidden = await createLessonRow(prisma, { titleUz: `Qoralama mavzu ${stamp}`, isPublished: false });
+      await prisma.lessonMaterial.create({
+        data: { lessonId: visible.id, fileName: 'v.mp4', storageKey: `k-${stamp}`, mimeType: 'video/mp4', sizeBytes: 1 },
+      });
+
+      const res = await http.get('/api/v1/public/home').expect(200);
+      const body = res.body.data;
+      expect(body).not.toHaveProperty('courses');
+      const titles = body.lessons.map((l: { title: string }) => l.title);
+      expect(titles).not.toContain(hidden.titleUz);
+      expect(body.lessons.find((l: { title: string }) => l.title === visible.titleUz)).toEqual({
+        n: visible.orderIndex + 1,
+        title: visible.titleUz,
+        video: true,
+      });
+      expect(body.stats.videos).toBeGreaterThanOrEqual(1);
+      expect(body.stats.lessons).toBe(body.lessons.length);
+      expect(JSON.stringify(body)).not.toMatch(/@|password|email/i);
+
+      await prisma.lesson.deleteMany({ where: { id: { in: [visible.id, hidden.id] } } });
+    });
+  });
+
+  describe('settings/landing-teachers', () => {
+    it("faqat o'qituvchi tahrirlaydi; surat 600px WebP; ochiq bosh sahifada ko'rinadi", async () => {
+      const storage = app.get(StorageService) as unknown as FakeStorage;
+      const png = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#6b8f3a' } }).png().toBuffer();
+      const empty = await http.get('/api/v1/public/home').expect(200);
+      expect(empty.body.data.teachers).toEqual([]);
+
+      await http.get('/api/v1/settings/landing-teachers').set(as(student.token)).expect(403);
+      await http.put('/api/v1/settings/landing-teachers').set(as(student.token)).send({ teachers: [] }).expect(403);
+      await http.get('/api/v1/settings/landing-teachers').set(as(teacher.token)).expect(200);
+      await http
+        .post('/api/v1/settings/landing-teachers/photo')
+        .set(as(student.token))
+        .attach('file', png, { filename: 'a.png', contentType: 'image/png' })
+        .expect(403);
+
+      const up = await http
+        .post('/api/v1/settings/landing-teachers/photo')
+        .set(as(admin))
+        .attach('file', png, { filename: 'a.png', contentType: 'image/png' })
+        .expect(201);
+      const photoKey: string = up.body.data.photoKey;
+      expect(photoKey).toMatch(/^landing\/teachers\/[a-z0-9-]+\.webp$/);
+      expect(await sharp(storage.files.get(photoKey)!).metadata()).toMatchObject({ format: 'webp', width: 600, height: 600 });
+
+      // begona kalit (masalan, yopiq fayl) qabul qilinmaydi
+      await http
+        .put('/api/v1/settings/landing-teachers')
+        .set(as(admin))
+        .send({ teachers: [{ name: 'Ustoz', photoKey: 'lessons/secret.docx', role: { uz: 'Dotsent' }, bio: {} }] })
+        .expect(422);
+
+      const saved = await http
+        .put('/api/v1/settings/landing-teachers')
+        .set(as(admin))
+        .send({ teachers: [{ name: '  Test Ustoz  ', photoKey, role: { uz: 'Dotsent', ru: 'Доцент' }, bio: { uz: 'Ekologiya' } }] })
+        .expect(200);
+      expect(saved.body.data).toHaveLength(1);
+      expect(saved.body.data[0]).toMatchObject({
+        name: 'Test Ustoz',
+        role: { uz: 'Dotsent', ru: 'Доцент', en: '' },
+        bio: { uz: 'Ekologiya', ru: '', en: '' },
+      });
+
+      const pub = await http.get('/api/v1/public/home').expect(200);
+      expect(pub.body.data.teachers).toHaveLength(1);
+      expect(pub.body.data.teachers[0].photoUrl).toBe(`http://assets.test/ecobalance-public/${photoKey}`);
+      expect(pub.body.data.teachers[0]).not.toHaveProperty('photoKey');
+
+      // o'chirilganda surat ham bucket'dan ketadi
+      await http.put('/api/v1/settings/landing-teachers').set(as(admin)).send({ teachers: [] }).expect(200);
+      expect(storage.files.has(photoKey)).toBe(false);
     });
   });
 });

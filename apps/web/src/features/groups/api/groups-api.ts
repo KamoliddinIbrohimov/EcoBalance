@@ -56,27 +56,6 @@ export const groupsApi = {
     await apiClient.delete(`/groups/${id}/members/${studentId}`);
   },
 
-  async courseBindings(groupId: string): Promise<Array<{
-    courseId: string;
-    groupId: string;
-    course: { id: string; slug: string; nameUz: string; isPublished: boolean };
-  }>> {
-    const { data } = await apiClient.get<Envelope<Array<{
-      courseId: string;
-      groupId: string;
-      course: { id: string; slug: string; nameUz: string; isPublished: boolean };
-    }>>>(`/groups/${groupId}/courses`);
-    return data.data;
-  },
-
-  async bindCourse(groupId: string, courseId: string): Promise<void> {
-    await apiClient.post(`/groups/${groupId}/courses/${courseId}`);
-  },
-
-  async unbindCourse(groupId: string, courseId: string): Promise<void> {
-    await apiClient.delete(`/groups/${groupId}/courses/${courseId}`);
-  },
-
   async quizBindings(groupId: string): Promise<Array<{
     quizId: string;
     groupId: string;
@@ -123,8 +102,7 @@ export const groupsApi = {
   async listReleases(groupId: string): Promise<Array<{
     id: string;
     groupId: string;
-    lessonId: string | null;
-    moduleId: string | null;
+    lessonId: string;
     opensAt: string | null;
     closesAt: string | null;
     status: 'LOCKED' | 'SCHEDULED' | 'OPEN';
@@ -132,8 +110,7 @@ export const groupsApi = {
     const { data } = await apiClient.get<Envelope<Array<{
       id: string;
       groupId: string;
-      lessonId: string | null;
-      moduleId: string | null;
+      lessonId: string;
       opensAt: string | null;
       closesAt: string | null;
       status: 'LOCKED' | 'SCHEDULED' | 'OPEN';
@@ -144,8 +121,7 @@ export const groupsApi = {
   async upsertRelease(
     groupId: string,
     input: {
-      lessonId?: string;
-      moduleId?: string;
+      lessonId: string;
       opensAt?: string | null;
       closesAt?: string | null;
       status: 'LOCKED' | 'SCHEDULED' | 'OPEN';

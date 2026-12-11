@@ -12,12 +12,12 @@ import { useAuthStore } from '@/shared/stores/auth-store';
 
 /**
  * STUDENT uchun bosh sahifa — LMS progress, yaqin topshiriqlar, oxirgi natijalar.
- * TEACHER/SUPER_ADMIN bu sahifaga tushsa — tegishli bosh sahifaga yo'naltirmaymiz
+ * TEACHER bu sahifaga tushsa — tegishli bosh sahifaga yo'naltirmaymiz
  * (middleware ichida boshqa oqim), lekin minimal ko'rinish beramiz.
  */
 export default function StudentHomePage() {
   const user = useAuthStore((s) => s.user);
-  const isStudent = user?.roles?.includes('STUDENT') && !user?.roles?.includes('SUPER_ADMIN') && !user?.roles?.includes('TEACHER');
+  const isStudent = user?.roles?.includes('STUDENT') && !user?.roles?.includes('TEACHER');
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ['stats', 'me'],
@@ -83,7 +83,7 @@ export default function StudentHomePage() {
       </section>
 
       <div className="grid gap-3 md:grid-cols-2">
-        <ActionCard title="Darslarim" subtitle="Guruhingizga biriktirilgan kurslar" href="/learning" />
+        <ActionCard title="Darslarim" subtitle="Ekologiya fani mavzulari" href="/learning" />
         <ActionCard title="Topshiriqlar" subtitle="Yangi va yechilmagan topshiriqlar" href="/assignments" />
         <ActionCard title="Ekologik testlar" subtitle="Nashr etilgan testlar" href="/monitoring/tests" />
         <ActionCard title="Natijalarim" subtitle="To'liq statistika" href="/stats/me" />

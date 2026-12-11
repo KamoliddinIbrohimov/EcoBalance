@@ -123,3 +123,14 @@ export const assignmentsApi = {
     return data.data;
   },
 };
+
+export const ALL_GROUPS_LABEL = 'Barcha guruhlar';
+
+/** Topshiriq kimga: groupId null — mavzu darajasida (barcha guruhlar), aks holda guruh nomi. */
+export function assignmentAudience(
+  groupId: string | null,
+  groups: ReadonlyArray<{ id: string; nameUz: string }> | undefined,
+): string | null {
+  if (groupId === null) return ALL_GROUPS_LABEL;
+  return groups?.find((g) => g.id === groupId)?.nameUz ?? null;
+}

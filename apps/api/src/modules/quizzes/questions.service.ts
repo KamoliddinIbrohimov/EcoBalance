@@ -8,7 +8,7 @@ import type {
 } from '@eco/shared';
 
 import { PrismaService, isUniqueViolation } from '../../infra/prisma.service';
-import { type Actor, isAdmin } from '../auth/actor';
+import { type Actor, isTeacher } from '../auth/actor';
 import { QUESTION_SELECT, toAdminQuestionDto } from './quiz.mapper';
 import { QuizzesService } from './quizzes.service';
 
@@ -115,7 +115,7 @@ export class QuestionsService {
       where: { id },
       select: { id: true, type: true, quiz: { select: { ownerId: true } } },
     });
-    if (!q || !(isAdmin(actor) || q.quiz.ownerId === actor.id)) throw new NotFoundException('Savol topilmadi');
+    if (!q || !(isTeacher(actor) || q.quiz.ownerId === actor.id)) throw new NotFoundException('Savol topilmadi');
     return q;
   }
 }

@@ -8,19 +8,13 @@ export interface OverviewDto {
   totals: {
     users: number;
     organizations: number;
-    courses: number;
     lessons: number;
     ecoReports: number;
-    levels: number;
     materials: number;
     materialsSizeBytes: number;
   };
   usersByRole: Array<{ role: string; count: number }>;
   orgsByType: Array<{ type: string; count: number }>;
-  coursesByLevel: Array<{ level: string; count: number }>;
-  lessonsByLevel: Array<{ level: string; count: number }>;
-  lessonsByType: Array<{ type: string; count: number }>;
-  materialsByLevel: Array<{ level: string; count: number }>;
   registrationsLast30Days: Array<{ date: string; count: number }>;
   ecoReportsByCategory: Array<{ category: string; count: number }>;
   ecoReportsByStatus: Array<{ status: string; count: number }>;

@@ -78,3 +78,6 @@ backups/
 
 # Video darsliklar 2-to'plam: serverda bind-mount orqali import qilinadi (~90 MB)
 apps/api/prisma/data/files/video2/
+
+# Video darsliklar (katta fayllar) — repoga kirmaydi
+docs/video-darslik/*.mp4

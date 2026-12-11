@@ -3,8 +3,9 @@ import { Catch } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
 export const AI_MESSAGES = {
-  notConfigured: 'AI xizmati sozlanmagan. Iltimos, administrator bilan bog‘laning.',
-  badKey: 'AI kaliti noto‘g‘ri yoki ruxsat berilmagan. Administrator sozlamalarni tekshirsin.',
+  notConfigured: 'AI xizmati sozlanmagan. Iltimos, o‘qituvchingiz bilan bog‘laning.',
+  badKey: 'AI kaliti noto‘g‘ri yoki ruxsat berilmagan. Sozlamalar → AI bo‘limini tekshiring.',
+  busy: 'AI hozir band. Bir daqiqadan so‘ng qayta urinib ko‘ring.',
   down: 'AI xizmati vaqtincha ishlamayapti, birozdan so‘ng qayta urinib ko‘ring.',
 } as const;
 

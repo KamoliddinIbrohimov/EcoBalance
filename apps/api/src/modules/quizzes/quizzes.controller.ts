@@ -28,7 +28,7 @@ const Id = (name = 'id') => Param(name, ParseUUIDPipe);
 
 /** O'qituvchi/SA: testlar va savollarni boshqarish. Literal yo'llar `:id` dan oldin. */
 @Controller('quizzes')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class QuizzesController {
   constructor(
     private readonly quizzes: QuizzesService,

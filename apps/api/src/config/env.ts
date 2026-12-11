@@ -35,8 +35,10 @@ export const envSchema = z.object({
   PUBLIC_ASSET_ORIGIN: z.string().default('http://localhost:8080'),
 
   AI_PROVIDER: z.enum(['anthropic', 'gemini']).default('anthropic'),
-  AI_MODEL: z.string().default('claude-sonnet-4-5'),
-  AI_MAX_TOKENS: z.coerce.number().int().positive().default(1024),
+  AI_MODEL: z.string().default('claude-haiku-5-5'),
+  AI_MAX_TOKENS: z.coerce.number().int().positive().default(2000),
+  /** Talabaning kunlik AI savollari (Toshkent vaqti bilan yarim tunda yangilanadi). Ustoz/SA — 100. */
+  AI_DAILY_LIMIT: z.coerce.number().int().positive().default(30),
   AI_SYSTEM_PROMPT: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),

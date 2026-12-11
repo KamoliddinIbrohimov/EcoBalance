@@ -9,6 +9,6 @@ import { SubmissionEffectsService } from './submission-effects.service';
 @Module({
   controllers: [QuizzesController, MyQuizzesController],
   providers: [QuizzesService, QuestionsService, AttemptsService, SubmissionEffectsService],
-  exports: [QuizzesService],
+  exports: [QuizzesService, QuestionsService],
 })
 export class QuizzesModule {}

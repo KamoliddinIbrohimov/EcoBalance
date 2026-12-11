@@ -1,7 +1,7 @@
 'use client';
 
 import { PERMISSION } from '@eco/shared';
-import { Bot, Settings, User as UserIcon } from 'lucide-react';
+import { Bot, LayoutTemplate, Settings, User as UserIcon } from 'lucide-react';
 import Link from 'next/link';
 
 import { Card } from '@/shared/components/ui/card';
@@ -29,6 +29,13 @@ export default function SettingsPage() {
       title: 'AI sozlamalari',
       description:
         "Chatbot API kaliti, model, token sarfini kuzatish va tizim prompt sozlamalari.",
+      visible: canManageAi,
+    },
+    {
+      href: '/settings/landing',
+      icon: LayoutTemplate,
+      title: 'Bosh sahifa: o‘qituvchilar',
+      description: "Ochiq bosh sahifadagi o'qituvchilar bo'limi: surat, lavozim va qisqacha ma'lumot (uz/ru/en).",
       visible: canManageAi,
     },
   ];

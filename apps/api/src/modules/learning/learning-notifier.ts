@@ -42,4 +42,13 @@ export class LearningNotifier {
     const members = await this.prisma.groupMember.findMany({ where: { groupId }, select: { studentId: true } });
     await this.notify(members.map((m) => m.studentId), notice);
   }
+
+  /** Barcha FAOL guruhlar talabalariga (mavzu darajasidagi topshiriqlar uchun). */
+  async notifyActiveGroups(notice: LearningNotice): Promise<void> {
+    const members = await this.prisma.groupMember.findMany({
+      where: { group: { isActive: true } },
+      select: { studentId: true },
+    });
+    await this.notify(members.map((m) => m.studentId), notice);
+  }
 }

@@ -5,7 +5,7 @@ import type { EcoReportDto, EcoReportQuery, NewsDto, NewsQuery } from '@eco/shar
 import { pageArgs, toPage } from '../../common/http/pagination';
 import { PrismaService } from '../../infra/prisma.service';
 import { StorageService } from '../../infra/storage.service';
-import { type Actor, isAdmin } from '../auth/actor';
+import { type Actor, isTeacher } from '../auth/actor';
 
 const ECO_SELECT = {
   id: true,
@@ -66,7 +66,7 @@ export class LegacyContentService {
   /** Qoralamalarni faqat SA ko'radi; boshqalar uchun `isPublished` filtri majburan true. */
   async news(q: NewsQuery, actor: Actor) {
     const { page, perPage, skip, take } = pageArgs(q);
-    const where: Prisma.NewsWhereInput = { isPublished: isAdmin(actor) ? q.isPublished : true };
+    const where: Prisma.NewsWhereInput = { isPublished: isTeacher(actor) ? q.isPublished : true };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.news.count({ where }),
       this.prisma.news.findMany({
@@ -82,7 +82,7 @@ export class LegacyContentService {
 
   async newsItem(id: string, actor: Actor) {
     const row = await this.prisma.news.findUnique({ where: { id }, include: NEWS_INCLUDE });
-    if (!row || (!row.isPublished && !isAdmin(actor))) throw new NotFoundException('Yangilik topilmadi');
+    if (!row || (!row.isPublished && !isTeacher(actor))) throw new NotFoundException('Yangilik topilmadi');
     return this.toNewsDto(row);
   }
 

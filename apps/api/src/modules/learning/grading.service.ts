@@ -112,7 +112,10 @@ export class GradingService {
   async accommodate(assignmentId: string, studentId: string, input: AccommodationInput, actor: Actor, client: ClientInfo) {
     const a = await this.access.managedAssignment(assignmentId, actor);
     const member = await this.access.membership(studentId);
-    if (member?.groupId !== a.groupId) throw new BadRequestException('Talaba bu guruh a‘zosi emas');
+    // Mavzu darajasidagi topshiriq (groupId = null) — istalgan guruh talabasiga.
+    if (!member || (a.groupId !== null && member.groupId !== a.groupId)) {
+      throw new BadRequestException('Talaba bu guruh a‘zosi emas');
+    }
 
     const data = { extraMinutes: input.extraMinutes ?? null, newDueAt: input.newDueAt ?? null };
     const row = await this.prisma.assignmentAccommodation.upsert({

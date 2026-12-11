@@ -1,3 +1,4 @@
+import { previewGroupOf } from '../../common/preview';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   QuizPublicDetailDto,
@@ -172,19 +173,24 @@ export class AttemptsService {
   }
 
   private async groupIdOf(userId: string) {
+    const pv = previewGroupOf(userId);
+    if (pv) return pv;
     const m = await this.prisma.groupMember.findUnique({ where: { studentId: userId }, select: { groupId: true } });
     return m?.groupId ?? null;
   }
 
   /** Talaba guruhining shu testga biriktirilishi; yo'q bo'lsa — 404. */
   private async binding(quizId: string, userId: string) {
-    const m = await this.prisma.groupMember.findUnique({
-      where: { studentId: userId },
-      select: {
-        groupId: true,
-        group: { select: { isActive: true, teacherId: true, quizzes: { where: { quizId }, select: BINDING_SELECT } } },
-      },
-    });
+    const groupSelect = { isActive: true, teacherId: true, quizzes: { where: { quizId }, select: BINDING_SELECT } } as const;
+    const pv = previewGroupOf(userId);
+    const m = pv
+      ? await this.prisma.group
+          .findUnique({ where: { id: pv }, select: groupSelect })
+          .then((group) => (group ? { groupId: pv, group } : null))
+      : await this.prisma.groupMember.findUnique({
+          where: { studentId: userId },
+          select: { groupId: true, group: { select: groupSelect } },
+        });
     const b = m?.group.quizzes[0];
     if (!m || !b) throw new NotFoundException('Test topilmadi');
     if (!m.group.isActive) throw new ForbiddenException('Guruh nofaol');

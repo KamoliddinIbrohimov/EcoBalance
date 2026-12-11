@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { ContentVisibility } from '@prisma/client';
 
 import { PrismaService } from '../../infra/prisma.service';
-import { type Actor, isAdmin } from '../auth/actor';
+import { type Actor, isTeacher } from '../auth/actor';
 
 /**
  * Guruh egaligi: SA — hammasi, o'qituvchi — faqat `teacherId` o'zi bo'lganlari.
@@ -17,17 +17,17 @@ export class GroupAccess {
       where: { id: groupId },
       select: { id: true, teacherId: true },
     });
-    if (!group || (!isAdmin(actor) && group.teacherId !== actor.id)) {
+    if (!group || (!isTeacher(actor) && group.teacherId !== actor.id)) {
       throw new NotFoundException('Guruh topilmadi');
     }
     return group;
   }
 }
 
-/** Kurs/testni guruhga biriktirish mumkinmi: o'ziniki yoki LIBRARY. */
+/** Testni guruhga biriktirish mumkinmi: o'ziniki yoki LIBRARY. */
 export function canBindContent(
   content: { ownerId: string | null; visibility: ContentVisibility },
   actor: Actor,
 ): boolean {
-  return isAdmin(actor) || content.ownerId === actor.id || content.visibility === 'LIBRARY';
+  return isTeacher(actor) || content.ownerId === actor.id || content.visibility === 'LIBRARY';
 }

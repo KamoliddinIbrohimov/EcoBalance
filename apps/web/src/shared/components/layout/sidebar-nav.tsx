@@ -2,22 +2,25 @@
 
 import {
   BarChart3,
-  Bot,
   ChevronDown,
+  Eye,
   ClipboardList,
   GraduationCap,
   Home,
   LogOut,
+  MessageCircleQuestion,
   PlayCircle,
   Settings,
   UserCircle,
   Users,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 
+import { questionsApi } from '@/features/assistant/api';
 import { useLogout } from '@/features/auth/hooks/use-auth';
 import { cn } from '@/shared/lib/cn';
 import { useAuthStore } from '@/shared/stores/auth-store';
@@ -51,7 +54,9 @@ type LabelKey =
   | 'assignments'
   | 'statistics'
   | 'myStats'
-  | 'teacher';
+  | 'teacher'
+  | 'questions'
+  | 'studentPreview';
 
 interface NavItem {
   href: string;
@@ -66,40 +71,26 @@ interface NavItem {
 // Rol bo'yicha ko'rinadigan sahifalar
 // ---------------------------------------------------------------
 
-type RoleGroup = 'super_admin' | 'teacher' | 'student';
+type RoleGroup = 'teacher' | 'student';
 
 function getRoleGroup(roles: string[]): RoleGroup {
-  if (roles.includes('SUPER_ADMIN')) return 'super_admin';
   if (roles.includes('TEACHER')) return 'teacher';
   return 'student';
 }
 
-/** Super Admin — tizim boshqaruvi, barcha modullar (eski + yangi). */
-const NAV_SUPER_ADMIN: NavItem[] = [
+/** O'qituvchi — platformaning to'liq egasi: foydalanuvchilar, guruhlar, darslar, sozlamalar. */
+const NAV_TEACHER: NavItem[] = [
   { href: '/', icon: Home, labelKey: 'home' },
   { href: '/users', icon: Users, labelKey: 'users' },
   { href: '/groups', icon: Users, labelKey: 'groups' },
   { href: '/learning', icon: GraduationCap, labelKey: 'learningHigher' },
   { href: '/videos', icon: PlayCircle, labelKey: 'videoLessons' },
   { href: '/assignments', icon: ClipboardList, labelKey: 'assignments' },
-  { href: '/monitoring/tests', icon: ClipboardList, labelKey: 'monitoringTests' },
   { href: '/stats', icon: BarChart3, labelKey: 'statistics' },
-  { href: '/chatbot', icon: Bot, labelKey: 'chatbot' },
+  { href: '/chat', icon: MessageCircleQuestion, labelKey: 'questions' },
+  { href: '/student-preview', icon: Eye, labelKey: 'studentPreview' },
   { href: '/settings/profile', icon: UserCircle, labelKey: 'profile' },
   { href: '/settings', icon: Settings, labelKey: 'settings' },
-];
-
-/** TEACHER — o'z guruhlari, kurslari, topshiriqlari, statistikasi. */
-const NAV_TEACHER: NavItem[] = [
-  { href: '/', icon: Home, labelKey: 'home' },
-  { href: '/groups', icon: Users, labelKey: 'groups' },
-  { href: '/learning', icon: GraduationCap, labelKey: 'learningHigher' },
-  { href: '/videos', icon: PlayCircle, labelKey: 'videoLessons' },
-  { href: '/assignments', icon: ClipboardList, labelKey: 'assignments' },
-  { href: '/monitoring/tests', icon: ClipboardList, labelKey: 'monitoringTests' },
-  { href: '/stats', icon: BarChart3, labelKey: 'statistics' },
-  { href: '/chatbot', icon: Bot, labelKey: 'chatbot' },
-  { href: '/settings/profile', icon: UserCircle, labelKey: 'profile' },
 ];
 
 /** STUDENT — o'z darslari, testlari, topshiriqlari, natijalari. */
@@ -108,9 +99,7 @@ const NAV_STUDENT: NavItem[] = [
   { href: '/learning', icon: GraduationCap, labelKey: 'learningHigher' },
   { href: '/videos', icon: PlayCircle, labelKey: 'videoLessons' },
   { href: '/assignments', icon: ClipboardList, labelKey: 'assignments' },
-  { href: '/monitoring/tests', icon: ClipboardList, labelKey: 'monitoringTests' },
   { href: '/stats/me', icon: BarChart3, labelKey: 'myStats' },
-  { href: '/chatbot', icon: Bot, labelKey: 'chatbot' },
   { href: '/settings/profile', icon: UserCircle, labelKey: 'profile' },
 ];
 
@@ -138,7 +127,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   const roleGroup = getRoleGroup(roles as string[]);
   const baseNav =
-    roleGroup === 'super_admin' ? NAV_SUPER_ADMIN : roleGroup === 'teacher' ? NAV_TEACHER : NAV_STUDENT;
+    roleGroup === 'teacher' ? NAV_TEACHER : NAV_STUDENT;
 
   const isActive = (href: string) => {
     if (href === '/' || href === '/home' || href === '/mahalla') return pathname === href;
@@ -147,9 +136,19 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   const enrichedNav: NavItem[] = baseNav;
 
+  // Ustoz/administrator: chatdagi o'qilmagan xabarlar soni — menyuda belgi.
+  const staff = roleGroup !== 'student';
+  const { data: unreadQuestions = 0 } = useQuery({
+    queryKey: ['questions', 'unread-count'],
+    queryFn: ({ signal }) => questionsApi.unreadCount(signal),
+    enabled: staff,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  });
+
   // Yig'iladigan sub-menyular uchun holat. Default — yopiq. Faqat foydalanuvchi
   // hozir kirgan sahifa qaysidir bo'limning ostidagi bo'lsa, o'sha avtomatik
-  // ochiladi (masalan /learning/level/... ga o'tsa Ta'lim ochilib turadi).
+  // ochiladi (masalan /learning/<mavzu> ga o'tsa Ta'lim ochilib turadi).
   const [openMenus, setOpenMenus] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -178,7 +177,14 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pb-4 pt-6">
-        <Logo />
+        <Link
+          href="/"
+          onClick={onNavigate}
+          aria-label="Bosh sahifaga (dashboard) o‘tish"
+          className="inline-block rounded-lg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Logo />
+        </Link>
       </div>
 
       <nav className="eco-scroll flex-1 overflow-y-auto px-3 pb-4">
@@ -227,6 +233,11 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <Icon className="h-4 w-4" />
                     <span>{item.dynamicLabel ?? t(item.labelKey)}</span>
+                    {item.labelKey === 'questions' && unreadQuestions > 0 ? (
+                      <span className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-[11px] font-bold leading-5 text-destructive-foreground">
+                        {unreadQuestions}
+                      </span>
+                    ) : null}
                   </Link>
                 )}
                 {hasChildren ? (

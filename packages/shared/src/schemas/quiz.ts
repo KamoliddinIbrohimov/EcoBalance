@@ -77,11 +77,6 @@ export const quizLessonContextSchema = z.object({
   id: z.string().uuid(),
   titleUz: z.string(),
   orderIndex: z.number().int().nonnegative(),
-  course: z.object({
-    id: z.string().uuid(),
-    slug: z.string(),
-    nameUz: z.string(),
-  }),
 });
 
 export const quizAdminDetailSchema = quizSummarySchema.extend({

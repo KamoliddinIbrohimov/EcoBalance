@@ -6,8 +6,8 @@ import { PrismaService } from '../../infra/prisma.service';
 import { StorageService } from '../../infra/storage.service';
 import type { Actor } from '../auth/actor';
 import { type Accommodation, attemptDeadline, effectiveDueAt, timedWindowEnd } from './deadline-policy';
-import { LearningAccess } from './learning-access.service';
-import { type AssignmentRow, SUBMISSION_SELECT, type SubmissionRow, revisionOf, toSubmissionDto } from './learning.mappers';
+import { LearningAccess, type StudentAssignmentRow } from './learning-access.service';
+import { SUBMISSION_SELECT, type SubmissionRow, revisionOf, toSubmissionDto } from './learning.mappers';
 import { LearningNotifier } from './learning-notifier';
 import { assertUploadable, safeFileName, storageKey } from './upload-policy';
 
@@ -66,7 +66,7 @@ export class SubmissionsService {
    */
   async start(assignmentId: string, actor: Actor) {
     const a = await this.access.studentAssignment(assignmentId, actor);
-    if (!a.group.isActive) throw new ConflictException('Guruh nofaol');
+    if (!a.studentGroup.isActive) throw new ConflictException('Guruh nofaol');
     if (a.kind !== 'TIMED') throw new BadRequestException('Faqat TIMED topshiriq uchun');
     if (!a.endsAt || !a.timeLimitMinutes) throw new BadRequestException('TIMED sozlamalari to‘liq emas');
 
@@ -119,7 +119,7 @@ export class SubmissionsService {
   /** Topshirishdan oldingi barcha tekshiruvlar (fayl yuklanishidan oldin). */
   private async prepare(assignmentId: string, actor: Actor) {
     const assignment = await this.access.studentAssignment(assignmentId, actor);
-    if (!assignment.group.isActive) throw new ConflictException('Guruh nofaol — topshirishga ruxsat yo‘q');
+    if (!assignment.studentGroup.isActive) throw new ConflictException('Guruh nofaol — topshirishga ruxsat yo‘q');
 
     const now = new Date();
     const [acc, existing] = await Promise.all([this.accommodation(assignmentId, actor.id), this.current(assignmentId, actor.id)]);
@@ -146,7 +146,7 @@ export class SubmissionsService {
     return { assignment, existing, isLate };
   }
 
-  private async save(a: AssignmentRow, existing: SubmissionRow | null, actor: Actor, answer: Answer, isLate: boolean) {
+  private async save(a: StudentAssignmentRow, existing: SubmissionRow | null, actor: Actor, answer: Answer, isLate: boolean) {
     const now = new Date();
     let row: SubmissionRow;
     let replacedFile: string | null = null;
@@ -179,7 +179,8 @@ export class SubmissionsService {
     await this.prisma.studyEvent.create({
       data: { studentId: actor.id, type: 'ASSIGNMENT_SUBMIT', refId: a.id, meta: { attempt: row.attempt, isLate } },
     });
-    await this.notifier.notify([a.group.teacherId, a.createdById], {
+    // Javob bergan talaba guruhining ustozi (mavzu darajasidagi topshiriqda ham) va muallif.
+    await this.notifier.notify([a.studentGroup.teacherId, a.createdById], {
       type: 'assignment.submitted',
       titleUz: 'Topshiriq qabul qilindi',
       bodyUz: `Talaba "${a.titleUz}" topshirig‘ini topshirdi`,

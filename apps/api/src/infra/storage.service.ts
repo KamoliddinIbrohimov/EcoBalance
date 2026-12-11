@@ -77,6 +77,26 @@ export class StorageService {
     return null;
   }
 
+  /** Faylning o'zi (kichik fayllar uchun — AI'ga yuborish). */
+  async get(key: string, bucket: Bucket = 'private'): Promise<Buffer> {
+    const res = await this.client.send(new GetObjectCommand({ Bucket: this.buckets[bucket], Key: key }));
+    return Buffer.from(await res.Body!.transformToByteArray());
+  }
+
+  /** Brauzerda ochiladigan (inline) vaqtinchalik havola — chatdagi rasm va fayllar uchun. */
+  async viewUrl(key: string, fileName: string, mime: string, ttlSeconds = 3600): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new GetObjectCommand({
+        Bucket: this.buckets.private,
+        Key: key,
+        ResponseContentType: mime,
+        ResponseContentDisposition: `inline; filename="${encodeURIComponent(fileName)}"`,
+      }),
+      { expiresIn: ttlSeconds },
+    );
+  }
+
   async downloadUrl(key: string, fileName: string, ttlSeconds = 300): Promise<string> {
     return getSignedUrl(
       this.signer,

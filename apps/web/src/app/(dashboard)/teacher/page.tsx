@@ -28,7 +28,7 @@ interface SubmissionMini {
 
 export default function TeacherHomePage() {
   const user = useAuthStore((s) => s.user);
-  const isTeacher = user?.roles?.includes('TEACHER') && !user?.roles?.includes('SUPER_ADMIN');
+  const isTeacher = user?.roles?.includes('TEACHER');
 
   const { data, isLoading } = useQuery({
     queryKey: ['teacher-home'],
@@ -81,7 +81,7 @@ export default function TeacherHomePage() {
           Salom, {user?.firstName}!
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Guruhlar, kurslar va topshiriqlaringiz bo&apos;yicha qisqa ko&apos;rinish.
+          Guruhlar, mavzular va topshiriqlaringiz bo&apos;yicha qisqa ko&apos;rinish.
         </p>
       </div>
 

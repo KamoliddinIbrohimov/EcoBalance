@@ -4,7 +4,6 @@ import type { BindQuizSettingsInput } from '@eco/shared';
 
 import { PrismaService, isUniqueViolation } from '../../infra/prisma.service';
 import type { Actor } from '../auth/actor';
-import { HIGHER_EDUCATION } from '../courses/course-access.service';
 import { GroupAccess, canBindContent } from './group-access.service';
 import { assertOpenBeforeClose } from './release-policy';
 
@@ -21,7 +20,7 @@ function settingsDto(s: QuizSettings) {
   };
 }
 
-/** Guruhga kurs va test biriktirish. Begona PRIVATE kontent — 404. */
+/** Guruhga test biriktirish. Begona PRIVATE kontent — 404. */
 @Injectable()
 export class BindingsService {
   constructor(
@@ -29,54 +28,23 @@ export class BindingsService {
     private readonly access: GroupAccess,
   ) {}
 
-  // ---- Kurslar ----
-
-  async courses(groupId: string, actor: Actor) {
-    await this.access.owned(groupId, actor);
-    const rows = await this.prisma.courseGroup.findMany({
-      where: { groupId, course: { educationLevel: HIGHER_EDUCATION } },
-      include: { course: { select: { id: true, slug: true, nameUz: true, isPublished: true } } },
-      orderBy: { createdAt: 'asc' },
-    });
-    return rows.map((r) => ({ courseId: r.courseId, groupId: r.groupId, course: r.course }));
-  }
-
-  async bindCourse(groupId: string, courseId: string, actor: Actor) {
-    await this.access.owned(groupId, actor);
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      select: { ownerId: true, visibility: true, educationLevel: true },
-    });
-    if (!course || course.educationLevel !== HIGHER_EDUCATION || !canBindContent(course, actor)) {
-      throw new NotFoundException('Kurs topilmadi');
-    }
-    try {
-      await this.prisma.courseGroup.create({ data: { courseId, groupId } });
-    } catch (err) {
-      if (isUniqueViolation(err)) throw new ConflictException('Kurs allaqachon biriktirilgan');
-      throw err;
-    }
-    // Kurs darslaridagi nashr etilgan testlar ham guruhga ochiladi — talaba testni
-    // faqat GroupQuiz orqali ko'radi, aks holda dars sahifasida ular chiqmasdi.
-    // O'qituvchi keyin urinish/muddatni "Mazmuni" oynasida o'zgartirishi mumkin.
+  /**
+   * Mavzu testlari barcha guruhlarga ochiq: nashr etilgan mavzu testlari
+   * yangi guruhga avtomatik biriktiriladi (talaba testni faqat GroupQuiz orqali
+   * ko'radi). O'qituvchi keyin urinish/muddatni "Mazmuni" oynasida o'zgartiradi.
+   */
+  async bindLessonQuizzes(groupId: string) {
     const lessonQuizzes = await this.prisma.quiz.findMany({
-      where: { isPublished: true, lesson: { courseId, archivedAt: null } },
+      where: { isPublished: true, lessonId: { not: null }, lesson: { archivedAt: null } },
       select: { id: true },
     });
+    if (lessonQuizzes.length === 0) return;
     await this.prisma.groupQuiz.createMany({
       data: lessonQuizzes.map((q) => ({ quizId: q.id, groupId })),
       skipDuplicates: true,
     });
-    return { courseId, groupId };
   }
 
-  async unbindCourse(groupId: string, courseId: string, actor: Actor) {
-    await this.access.owned(groupId, actor);
-    const { count } = await this.prisma.courseGroup.deleteMany({ where: { groupId, courseId } });
-    if (count === 0) throw new NotFoundException('Biriktirilma topilmadi');
-  }
-
-  // ---- Testlar ----
 
   async quizzes(groupId: string, actor: Actor) {
     await this.access.owned(groupId, actor);

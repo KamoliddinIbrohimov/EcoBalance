@@ -15,13 +15,13 @@ export class StatsController {
   }
 
   @Get('groups/:id')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   group(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
     return this.stats.group(id, actor);
   }
 
   @Get('groups/:id/students')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   groupStudents(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
     return this.stats.groupStudents(id, actor);
   }

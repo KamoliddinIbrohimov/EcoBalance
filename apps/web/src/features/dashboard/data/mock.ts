@@ -49,12 +49,12 @@ export const MAP_LEGEND = [
 ];
 
 export interface EducationStat {
-  key: 'courses' | 'lessons' | 'materials';
+  key: 'videos' | 'lessons' | 'materials';
   value: string;
   captionKey: string;
   ctaKey: string;
   href: string;
-  icon: 'courses' | 'lessons' | 'materials';
+  icon: 'videos' | 'lessons' | 'materials';
   tone: 'primary' | 'blue' | 'warning' | 'success';
 }
 
@@ -62,17 +62,8 @@ export interface EducationStat {
 // Sonlar `docs/materials/` papkasidan yuklab qo'yilgan kontentga muvofiq.
 export const EDUCATION_STATS: EducationStat[] = [
   {
-    key: 'courses',
-    value: '4 kurs',
-    captionKey: 'coursesCaption',
-    ctaKey: 'coursesCta',
-    href: '/learning',
-    icon: 'courses',
-    tone: 'success',
-  },
-  {
     key: 'lessons',
-    value: '57 dars',
+    value: '15 mavzu',
     captionKey: 'lessonsCaption',
     ctaKey: 'lessonsCta',
     href: '/learning',
@@ -87,6 +78,15 @@ export const EDUCATION_STATS: EducationStat[] = [
     href: '/learning',
     icon: 'materials',
     tone: 'warning',
+  },
+  {
+    key: 'videos',
+    value: '15 video',
+    captionKey: 'videosCaption',
+    ctaKey: 'videosCta',
+    href: '/videos',
+    icon: 'videos',
+    tone: 'success',
   },
 ];
 

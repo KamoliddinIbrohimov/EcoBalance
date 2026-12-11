@@ -8,10 +8,11 @@ import { AppThrottlerGuard } from './common/http/throttler.guard';
 import { ProblemFilter } from './common/http/problem.filter';
 import { InfraModule } from './infra/infra.module';
 import { AuthGuard } from './modules/auth/auth.guard';
+import { AgentModule } from './modules/agent/agent.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthController } from './modules/health/health.controller';
 import { ChatbotModule } from './modules/chatbot/chatbot.module';
-import { CoursesModule } from './modules/courses/courses.module';
+import { LessonsModule } from './modules/lessons/lessons.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { PlatformModule } from './modules/platform/platform.module';
@@ -46,12 +47,13 @@ const dev = process.env.NODE_ENV === 'development';
     InfraModule,
     AuthModule,
     UsersModule,
-    CoursesModule,
+    LessonsModule,
     GroupsModule,
     QuizzesModule,
     LearningModule,
     PlatformModule,
     ChatbotModule,
+    AgentModule,
   ],
   controllers: [HealthController],
   providers: [

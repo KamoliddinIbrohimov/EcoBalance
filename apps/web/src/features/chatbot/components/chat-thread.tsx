@@ -2,19 +2,14 @@
 
 import type { AiMessageDto } from '@eco/shared';
 import { CHATBOT_MESSAGE_MAX } from '@eco/shared';
-import { Bot, Loader2, Send } from 'lucide-react';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react';
+import { Bot, Send } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
+import { errorText, streamAssistant } from '@/features/assistant/api';
+import { Markdown } from '@/features/assistant/markdown';
 import { cn } from '@/shared/lib/cn';
 
-import { useSendMessage } from '../hooks/use-chatbot';
+import { useRefreshConversations } from '../hooks/use-chatbot';
 
 interface ChatThreadProps {
   conversationId: string | null;
@@ -29,6 +24,9 @@ interface ChatThreadProps {
   disabled?: boolean;
 }
 
+type Live = { user: string; reply: string };
+
+/** Suhbat oynasi: javob SSE oqimida bo'lak-bo'lak keladi, to'xtatish mumkin. */
 export function ChatThread({
   conversationId,
   messages,
@@ -41,17 +39,19 @@ export function ChatThread({
 }: ChatThreadProps) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const send = useSendMessage();
+  const [live, setLive] = useState<Live | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const refresh = useRefreshConversations();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const busy = send.isPending;
+  const busy = !!live;
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [messages.length, busy]);
+  }, [messages.length, live]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -60,9 +60,11 @@ export function ChatThread({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [draft]);
 
+  useEffect(() => () => abort.current?.abort(), []);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (busy || disabled) return;
+    if (live || disabled) return;
     const content = draft.trim();
     if (!content) return;
     if (content.length > CHATBOT_MESSAGE_MAX) {
@@ -72,18 +74,33 @@ export function ChatThread({
 
     setError(null);
     setDraft('');
+    setLive({ user: content, reply: '' });
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    let id = conversationId;
+    let saved = false; // server savolni qabul qildi (meta keldi)
     try {
-      const res = await send.mutateAsync({ conversationId, input: { content } });
-      if (!conversationId && onConversationCreated) {
-        onConversationCreated(res.conversation.id);
-      }
+      await streamAssistant(
+        { content, conversationId: conversationId ?? undefined, fileIds: [] },
+        {
+          onMeta: (e) => {
+            id = e.conversationId;
+            saved = true;
+          },
+          onDelta: (d) => setLive((l) => (l ? { ...l, reply: l.reply + d } : l)),
+        },
+        ctrl.signal,
+      );
     } catch (err) {
-      const message =
-        (err as { problem?: { detail?: string; title?: string } })?.problem?.detail ??
-        (err as { problem?: { detail?: string; title?: string } })?.problem?.title ??
-        'Xabarni yuborib bo‘lmadi';
-      setError(message);
-      setDraft(content);
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setError(errorText(err));
+        if (!saved) setDraft(content);
+      }
+    } finally {
+      abort.current = null;
+      await refresh(id);
+      setLive(null);
+      if (id && !conversationId) onConversationCreated?.(id);
     }
   }
 
@@ -96,56 +113,37 @@ export function ChatThread({
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
-      <div
-        ref={scrollRef}
-        className={cn(
-          'min-h-0 space-y-3 overflow-y-auto px-4 py-4',
-          messagesClassName,
-        )}
-      >
-        {messages.length === 0 && !busy ? (
-          emptyState ?? (
-            <div className="flex h-full items-center justify-center px-6 text-center">
-              <div className="max-w-sm space-y-2">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary">
-                  <Bot className="h-5 w-5" />
+      <div ref={scrollRef} className={cn('min-h-0 space-y-3 overflow-y-auto px-4 py-4', messagesClassName)}>
+        {messages.length === 0 && !live
+          ? (emptyState ?? (
+              <div className="flex h-full items-center justify-center px-6 text-center">
+                <div className="max-w-sm space-y-2">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary">
+                    <Bot className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Salom! Sizga qanday yordam bera olaman? Savolingizni pastdagi maydonga yozing.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Salom! Sizga qanday yordam bera olaman? Savolingizni pastdagi maydonga yozing.
-                </p>
               </div>
-            </div>
-          )
-        ) : null}
+            ))
+          : null}
 
         {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} />
+          <MessageBubble key={message.id} user={message.role === 'USER'} content={message.content} />
         ))}
 
-        {busy ? (
-          <div className="flex items-start gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <Bot className="h-4 w-4" />
-            </div>
-            <div className="rounded-2xl rounded-tl-sm bg-secondary/70 px-3 py-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Yozmoqda…
-              </span>
-            </div>
-          </div>
+        {live ? (
+          <>
+            <MessageBubble user content={live.user} />
+            <MessageBubble user={false} content={live.reply} />
+          </>
         ) : null}
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="border-t border-border/60 bg-card px-3 py-3"
-      >
+      <form onSubmit={handleSubmit} className="border-t border-border/60 bg-card px-3 py-3">
         {error ? (
-          <div
-            role="alert"
-            className="mb-2 rounded-lg bg-destructive/10 px-3 py-1.5 text-xs text-destructive"
-          >
+          <div role="alert" className="mb-2 rounded-lg bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
             {error}
           </div>
         ) : null}
@@ -157,90 +155,66 @@ export function ChatThread({
             onKeyDown={handleKeyDown}
             placeholder="Xabar yozing…"
             rows={1}
-            disabled={busy || disabled}
+            disabled={!!live || disabled}
             maxLength={CHATBOT_MESSAGE_MAX + 1}
             className="max-h-40 min-h-[40px] flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
           />
-          <button
-            type="submit"
-            disabled={busy || disabled || draft.trim().length === 0}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
-            aria-label="Yuborish"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
+          {live ? (
+            <button
+              type="button"
+              onClick={() => abort.current?.abort()}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              aria-label="To‘xtatish"
+              title="To‘xtatish"
+            >
+              <span className="h-3 w-3 rounded-[2px] bg-current" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={busy || disabled || draft.trim().length === 0}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
+              aria-label="Yuborish"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        {hint ? (
-          <p className="mt-2 text-[11px] text-muted-foreground">{hint}</p>
-        ) : null}
+        {hint ? <p className="mt-2 text-[11px] text-muted-foreground">{hint}</p> : null}
       </form>
     </div>
   );
 }
 
-function MessageBubble({ message }: { message: AiMessageDto }) {
-  const isUser = message.role === 'USER';
-  const shown = useTypewriter(message.content, !isUser);
+function MessageBubble({ user, content }: { user: boolean; content: string }) {
   return (
-    <div
-      className={cn(
-        'flex items-start gap-2.5',
-        isUser ? 'flex-row-reverse text-right' : 'flex-row',
-      )}
-    >
+    <div className={cn('flex items-start gap-2.5', user ? 'flex-row-reverse' : 'flex-row')}>
       <div
         className={cn(
           'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-          isUser ? 'bg-primary text-primary-foreground' : 'bg-primary-soft text-primary',
+          user ? 'bg-primary text-primary-foreground' : 'bg-primary-soft text-primary',
         )}
       >
-        {isUser ? <span className="text-xs font-semibold">Siz</span> : <Bot className="h-4 w-4" />}
+        {user ? <span className="text-xs font-semibold">Siz</span> : <Bot className="h-4 w-4" />}
       </div>
       <div
         className={cn(
-          'whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm',
-          isUser
-            ? 'rounded-tr-sm bg-primary/10 text-foreground'
-            : 'rounded-tl-sm bg-secondary/70 text-foreground',
-          'max-w-[85%]',
+          'max-w-[85%] break-words rounded-2xl px-3 py-2 text-sm text-foreground',
+          user ? 'whitespace-pre-wrap rounded-tr-sm bg-primary/10' : 'rounded-tl-sm bg-secondary/70',
         )}
       >
-        {shown}
-        {!isUser && shown.length < message.content.length ? (
-          <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-primary align-middle" />
-        ) : null}
+        {user ? (
+          content
+        ) : content ? (
+          <Markdown source={content} className="chat-md" />
+        ) : (
+          <span className="inline-flex gap-1 py-1" aria-label="Yozmoqda">
+            <i className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground" />
+            <i className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground [animation-delay:200ms]" />
+            <i className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground [animation-delay:400ms]" />
+          </span>
+        )}
       </div>
     </div>
   );
-}
-
-/**
- * Yozayotgan effekt — bot javob berganda matn belgi-belgi paydo bo'ladi.
- * Foydalanuvchi xabari uchun animatsiya ishlatilmaydi (darrov ko'rsatiladi).
- * "Yozib bo'lingan" xabar keyingi safar matn qayta yuklansa yana animatsiya
- * bo'lmasligi uchun: agar xabar ilk marta mount qilinganida to'liq bo'lsa,
- * animatsiyani o'tkazib yuboramiz (ya'ni "yangi" ekan-yo'qligini isMounted
- * bilan aniqlaymiz).
- */
-function useTypewriter(fullText: string, enabled: boolean) {
-  const [shown, setShown] = useState(() => (enabled ? '' : fullText));
-  useEffect(() => {
-    if (!enabled) {
-      setShown(fullText);
-      return;
-    }
-    // Har 15 ms da 2 ta belgi qo'shamiz — silliq va tez.
-    setShown('');
-    let i = 0;
-    const step = 2;
-    const timer = window.setInterval(() => {
-      i = Math.min(i + step, fullText.length);
-      setShown(fullText.slice(0, i));
-      if (i >= fullText.length) {
-        window.clearInterval(timer);
-      }
-    }, 15);
-    return () => window.clearInterval(timer);
-  }, [fullText, enabled]);
-  return shown;
 }

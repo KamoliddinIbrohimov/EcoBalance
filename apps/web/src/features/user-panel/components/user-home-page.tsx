@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 
-import { useCoursesList } from '@/features/learning/hooks/use-learning';
+import { useLessons } from '@/features/learning/hooks/use-learning';
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib/cn';
 import { useAuthStore } from '@/shared/stores/auth-store';
@@ -83,7 +83,8 @@ function EcoIndexRing({ value }: { value: number }) {
 export function UserHomePage() {
   const user = useAuthStore((s) => s.user);
   const locale = useLocale() as AppLocale;
-  const { data: coursesData } = useCoursesList({ page: 1, perPage: 3, isPublished: true });
+  const { data: lessons } = useLessons();
+  const recommended = (lessons ?? []).filter((l) => !l.archivedAt).slice(0, 3);
 
   const displayName = user ? `${user.firstName}` : 'Foydalanuvchi';
   const dateStr = formatLongDate(new Date(), locale);
@@ -96,7 +97,7 @@ export function UserHomePage() {
         <p className="mt-0.5 text-sm text-muted-foreground capitalize">{dateStr}</p>
       </div>
 
-      {/* Ekologik indeks + Tavsiya etilgan kurslar */}
+      {/* Ekologik indeks + Tavsiya etilgan mavzular */}
       <div className="grid gap-4 sm:grid-cols-[auto,1fr]">
         {/* Indeks */}
         <Card className="flex flex-col items-center gap-3 p-6">
@@ -108,10 +109,10 @@ export function UserHomePage() {
           </div>
         </Card>
 
-        {/* Tavsiya etilgan kurslar */}
+        {/* Tavsiya etilgan mavzular */}
         <Card className="flex flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">Tavsiya etilgan kurslar</p>
+            <p className="text-sm font-semibold text-foreground">Tavsiya etilgan mavzular</p>
             <Link
               href="/learning"
               className="text-xs font-medium text-primary hover:underline"
@@ -120,25 +121,25 @@ export function UserHomePage() {
             </Link>
           </div>
           <div className="flex flex-col gap-2">
-            {coursesData?.data.length ? (
-              coursesData.data.map((course) => (
+            {recommended.length ? (
+              recommended.map((lesson) => (
                 <Link
-                  key={course.id}
-                  href={`/learning/${course.slug}`}
+                  key={lesson.id}
+                  href={`/learning/${lesson.id}`}
                   className="flex items-center gap-3 rounded-lg border border-border/60 bg-background p-3 transition-colors hover:border-primary/40 hover:bg-primary/5"
                 >
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
                     <BookOpen className="h-4 w-4 text-primary" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{course.nameUz}</p>
-                    <p className="text-xs text-muted-foreground">{course.lessonsCount} dars</p>
+                    <p className="truncate text-sm font-medium text-foreground">{lesson.titleUz}</p>
+                    <p className="text-xs text-muted-foreground">{lesson.orderIndex + 1}-mavzu</p>
                   </div>
                 </Link>
               ))
             ) : (
               <p className="py-4 text-center text-sm text-muted-foreground">
-                Kurslar yuklanmoqda…
+                Mavzular yuklanmoqda…
               </p>
             )}
           </div>

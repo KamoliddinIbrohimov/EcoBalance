@@ -1,0 +1,235 @@
+/* Login sahifasining chap (brend) paneli: kunduzgi — yashil, tungi — to'q o'rmon rangi */
+.panel {
+  --p-bg-1: #2fb457;
+  --p-bg-2: #22c55e;
+  --p-bg-3: #3ecb6d;
+  --p-ink: #ffffff;
+  --p-ink-2: rgba(255, 255, 255, 0.82);
+  --p-topo: rgba(255, 255, 255, 0.16);
+  --p-card: rgba(255, 255, 255, 0.94);
+  --p-ring: rgba(255, 255, 255, 0.9);
+  --p-chip: rgba(255, 255, 255, 0.92);
+  --p-chip-ink: #14532d;
+  --p-glow: rgba(255, 255, 255, 0.14);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--p-bg-1) 0%, var(--p-bg-2) 48%, var(--p-bg-3) 100%);
+  color: var(--p-ink);
+  transition: background 0.35s ease, color 0.35s ease;
+}
+:global(.dark) .panel {
+  --p-bg-1: #0b1711;
+  --p-bg-2: #10241a;
+  --p-bg-3: #153322;
+  --p-ink: #e5f1e8;
+  --p-ink-2: rgba(229, 241, 232, 0.72);
+  --p-topo: rgba(156, 196, 100, 0.16);
+  --p-card: rgba(19, 38, 28, 0.92);
+  --p-ring: #0b1711;
+  --p-chip: rgba(19, 38, 28, 0.92);
+  --p-chip-ink: #c9ecd2;
+  --p-glow: rgba(73, 194, 98, 0.16);
+}
+
+.brandCard {
+  position: relative;
+  z-index: 2;
+  display: block;
+  border-radius: 1rem;
+  padding: 1rem;
+  background: var(--p-card);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.2s, background 0.35s;
+}
+.brandCard:hover {
+  opacity: 0.9;
+}
+
+/* Topografik chiziqlar */
+.topo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  fill: none;
+  stroke: var(--p-topo);
+  stroke-width: 1.2;
+}
+.topoA {
+  transform-origin: 420px 300px;
+  animation: drift 70s linear infinite;
+}
+.topoB {
+  transform-origin: 80px 560px;
+  animation: drift 90s linear infinite reverse;
+}
+@keyframes drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.glowA,
+.glowB {
+  position: absolute;
+  z-index: -1;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: var(--p-glow);
+  filter: blur(64px);
+  pointer-events: none;
+}
+.glowA {
+  right: -8rem;
+  top: -8rem;
+}
+.glowB {
+  left: -8rem;
+  bottom: -8rem;
+}
+
+/* Suratlar kollaji */
+.collage {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  aspect-ratio: 1 / 0.92;
+  margin: 1.5rem auto;
+}
+.ph {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.55);
+}
+.ph img {
+  object-fit: cover;
+}
+.phMain {
+  inset: 6% 10% 12% 10%;
+  border-radius: 46% 54% 42% 58% / 52% 40% 60% 48%;
+  animation: morph 16s ease-in-out infinite alternate;
+}
+@keyframes morph {
+  50% {
+    border-radius: 56% 44% 52% 48% / 42% 56% 44% 58%;
+  }
+  100% {
+    border-radius: 40% 60% 48% 52% / 58% 46% 54% 42%;
+  }
+}
+.phEarth,
+.phWater,
+.phBee {
+  border: 5px solid var(--p-ring);
+  transition: border-color 0.35s;
+}
+.phEarth {
+  width: 26%;
+  aspect-ratio: 1;
+  top: 0;
+  right: 2%;
+  border-radius: 50%;
+  animation: bob 7s ease-in-out infinite;
+}
+.phWater {
+  width: 36%;
+  aspect-ratio: 4 / 3;
+  left: 0;
+  bottom: 4%;
+  border-radius: 24px 24px 24px 100px;
+  animation: bob 9s -3s ease-in-out infinite;
+}
+.phBee {
+  width: 24%;
+  aspect-ratio: 1;
+  right: 6%;
+  bottom: 0;
+  border-radius: 50% 50% 50% 12px;
+  animation: bob 8s -5s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+.chip {
+  position: absolute;
+  z-index: 2;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--p-chip);
+  color: var(--p-chip-ink);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.35s, color 0.35s;
+}
+.chip::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.chip1 {
+  top: 14%;
+  left: 0;
+}
+.chip1::before {
+  background: #7fb8d8;
+}
+.chip2 {
+  top: 50%;
+  right: -2%;
+}
+.chip2::before {
+  background: #22c55e;
+}
+.chip3 {
+  bottom: 22%;
+  left: 32%;
+}
+.chip3::before {
+  background: #2b8fd6;
+}
+
+.quote {
+  position: relative;
+  z-index: 2;
+  max-width: 28rem;
+}
+.quote p:first-child {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.quote p + p {
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--p-ink-2);
+}
+
+@media (max-height: 760px) {
+  .collage {
+    width: min(100%, 320px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topoA,
+  .topoB,
+  .phMain,
+  .phEarth,
+  .phWater,
+  .phBee {
+    animation: none !important;
+  }
+}

@@ -315,7 +315,7 @@ export default function ProfilePage() {
             </Label>
             <Input value={user.email} disabled readOnly />
             <p className="text-[11px] text-muted-foreground">
-              Email o&apos;zgartirish uchun administratorga murojaat qiling.
+              Email o&apos;zgartirish uchun o&apos;qituvchingizga murojaat qiling.
             </p>
           </div>
 

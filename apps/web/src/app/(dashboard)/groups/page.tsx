@@ -124,7 +124,7 @@ export default function GroupsPage() {
                     onClick={() => setContentTarget(g)}
                   >
                     <BookOpen className="h-4 w-4" />
-                    Mazmuni
+                    Testlar
                   </Button>
                   <Button
                     size="sm"

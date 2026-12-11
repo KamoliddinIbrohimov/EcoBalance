@@ -1,0 +1,36 @@
+1
+00:00:03,200 --> 00:00:06,600
+«Guruhlar» bo'limida «Yangi guruh» ni bosing.
+
+2
+00:00:06,600 --> 00:00:10,000
+Guruh nomini kiriting, masalan «9-A sinf».
+
+3
+00:00:10,000 --> 00:00:13,599
+Qisqa tavsif yozing.
+
+4
+00:00:13,599 --> 00:00:17,000
+«Yaratish» ni bosing.
+
+5
+00:00:17,000 --> 00:00:20,399
+Guruh ro'yxatda paydo bo'ldi. Kartada «Talabalar», «Mazmuni», «Rejalashtirish» tugmalari bor.
+
+6
+00:00:20,399 --> 00:00:25,199
+O'quvchilarni qo'shish uchun «Talabalar» ni bosing.
+
+7
+00:00:25,199 --> 00:00:32,399
+Ro'yxatdan o'quvchini tanlab «Biriktirish» ni bosing. Har biri uchun takrorlang.
+
+8
+00:00:32,399 --> 00:00:36,000
+Uchala o'quvchi guruhga qo'shildi.
+
+9
+00:00:36,000 --> 00:00:39,400
+Kartadagi hisoblagich 3 o'quvchini ko'rsatadi.
+

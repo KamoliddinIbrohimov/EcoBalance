@@ -1,33 +1,34 @@
 'use client';
 
-import { ArrowRight, BookOpen, FileText, GraduationCap } from 'lucide-react';
+import { ArrowRight, FileText, GraduationCap, PlayCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
-import { useCoursesList } from '@/features/learning/hooks/use-learning';
+import { useLessons } from '@/features/learning/hooks/use-learning';
+import { useMaterials } from '@/features/learning/hooks/use-materials';
 import { Card } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib/cn';
 import { EDUCATION_STATS, type EducationStat } from '../data/mock';
 
 const ICON_BY_KEY: Record<EducationStat['icon'], LucideIcon> = {
-  courses:   BookOpen,
+  videos:    PlayCircle,
   lessons:   GraduationCap,
   materials: FileText,
 };
 
 const CAPTIONS: Record<string, string> = {
-  coursesCaption:   "Oliy ta'lim ekologiya kurslari",
-  lessonsCaption:   'Amaliy, laboratoriya va ekskursiya darslar',
+  videosCaption:    'Mavzular bo‘yicha video darsliklar',
+  lessonsCaption:   'Ekologiya fani mavzulari',
   materialsCaption: 'Yuklab olish uchun docx metodichkalar',
-  coursesCta:       "Kurslarga o'tish",
+  videosCta:        'Videolarni ko‘rish',
   lessonsCta:       "Darslarga o'tish",
   materialsCta:     "Materiallarni ko'rish",
 };
 
 const TITLES: Record<EducationStat['key'], string> = {
-  courses:   'E-learning kurslari',
-  lessons:   'Darslar',
+  videos:    'Video darslar',
+  lessons:   'Mavzular',
   materials: 'Metodik materiallar',
 };
 
@@ -39,21 +40,20 @@ const TONE_MAP = {
 };
 
 export function EducationCards() {
-  const { data: coursesData } = useCoursesList({ page: 1, perPage: 100, isPublished: true });
+  const { data: lessons } = useLessons();
+  const { data: materials } = useMaterials();
 
-  // Real DB'dan kelgan qiymatlar. Backend ma'lumot bermasa mock qiymatlar
-  // (docs/materials/ dan olingan sonlar) fallback bo'ladi.
+  // Real DB'dan kelgan qiymatlar. Backend ma'lumot bermasa mock qiymatlar fallback bo'ladi.
   const liveValues = useMemo(() => {
+    const live = lessons?.filter((l) => !l.archivedAt);
+    const videos = materials?.filter((m) => m.mimeType.startsWith('video/')).length;
     const map: Record<EducationStat['key'], string | null> = {
-      courses: coursesData ? `${coursesData.data.length} kurs` : null,
-      lessons: coursesData
-        ? `${coursesData.data.reduce((s, c) => s + (c.lessonsCount ?? 0), 0)} dars`
-        : null,
-      // Materials count backend'da alohida totalsda yo'q — mockdan olamiz.
-      materials: null,
+      lessons: live ? `${live.length} mavzu` : null,
+      videos: videos !== undefined ? `${videos} video` : null,
+      materials: materials && videos !== undefined ? `${materials.length - videos} fayl` : null,
     };
     return map;
-  }, [coursesData]);
+  }, [lessons, materials]);
 
   return (
     <section>

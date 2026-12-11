@@ -9,7 +9,7 @@ import type { AppLocale } from '@/i18n/request';
 
 /**
  * Bosh sahifa salomlashuv kartasi — chapda ism/sana, o'ngda shior pill.
- * `bosh-sahifa-prompt.md` maketiga mos (faqat SUPER_ADMIN "/" sahifasida).
+ * `bosh-sahifa-prompt.md` maketiga mos ("/" sahifasida).
  */
 export function HomeGreetingCard() {
   const t = useTranslations('home');

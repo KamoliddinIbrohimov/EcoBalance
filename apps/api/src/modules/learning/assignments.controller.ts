@@ -50,13 +50,13 @@ export class AssignmentsController {
   }
 
   @Post()
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   create(@ZBody(createAssignmentSchema) body: CreateAssignmentInput, @CurrentActor() actor: Actor, @Client() client: ClientInfo) {
     return this.assignments.create(body, actor, client);
   }
 
   @Patch(':id')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   update(
     @Param('id', Uuid) id: string,
     @ZBody(updateAssignmentSchema) body: UpdateAssignmentInput,
@@ -67,14 +67,14 @@ export class AssignmentsController {
   }
 
   @Delete(':id')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   @HttpCode(204)
   async remove(@Param('id', Uuid) id: string, @CurrentActor() actor: Actor, @Client() client: ClientInfo) {
     await this.assignments.remove(id, actor, client);
   }
 
   @Post(':id/attachment')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', UPLOAD_OPTIONS))
   uploadAttachment(
@@ -127,13 +127,13 @@ export class AssignmentsController {
   // ---- o'qituvchi ----
 
   @Get(':id/submissions')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   listSubmissions(@Param('id', Uuid) id: string, @CurrentActor() actor: Actor) {
     return this.grading.list(id, actor);
   }
 
   @Patch('submissions/:submissionId/grade')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   grade(
     @Param('submissionId', Uuid) id: string,
     @ZBody(gradeAssignmentSchema) body: GradeAssignmentInput,
@@ -144,7 +144,7 @@ export class AssignmentsController {
   }
 
   @Post('submissions/:submissionId/reopen')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   reopen(
     @Param('submissionId', Uuid) id: string,
     @ZBody(reopenSubmissionSchema) body: ReopenSubmissionInput,
@@ -155,7 +155,7 @@ export class AssignmentsController {
   }
 
   @Post(':id/accommodations/:studentId')
-  @Roles('SUPER_ADMIN', 'TEACHER')
+  @Roles('TEACHER')
   @HttpCode(200)
   accommodate(
     @Param('id', Uuid) id: string,

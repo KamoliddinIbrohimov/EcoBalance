@@ -5,9 +5,9 @@ import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import { materialsApi, type CourseMaterialDto } from '@/features/learning/api/materials-api';
+import { materialsApi, type LessonMaterialDto } from '@/features/learning/api/materials-api';
 import {
-  useCourseMaterials,
+  useMaterials,
   useRemoveMaterial,
   useUploadMaterial,
 } from '@/features/learning/hooks/use-materials';
@@ -27,41 +27,39 @@ import { useAuthStore } from '@/shared/stores/auth-store';
 import { formatDate } from '@/shared/lib/format-date';
 
 interface MaterialsPanelProps {
-  courseId: string;
   /** true bo'lsa — faqat ko'rish rejimi: yuklash zonasi va o'chirish tugmasi ko'rinmaydi. */
   viewOnly?: boolean;
-  /**
-   * Bo'lsa — ro'yxat va yuklashlar SHU dars bilan cheklanadi. Bo'lmasa —
-   * kursning barcha fayllari ko'rinadi (kurs sathidagilar + darslar fayllari).
-   */
-  lessonId?: string;
-  /** Sarlavha matnini o'zgartirish (masalan, "Bu darsning fayllari"). */
+  /** Ro'yxat va yuklashlar shu mavzu bilan cheklanadi (materiallar faqat mavzuga biriktiriladi). */
+  lessonId: string;
+  /** Sarlavha matnini o'zgartirish (masalan, "Bu mavzuning fayllari"). */
   title?: string;
+  /** 'files' — videolardan boshqa fayllar, 'videos' — faqat videolar (mp4). Standart: hammasi. */
+  kind?: 'all' | 'files' | 'videos';
+  /** Ro'yxat bo'sh bo'lganda ko'rsatiladigan matn. */
+  emptyText?: string;
 }
 
+const isVideo = (m: LessonMaterialDto) => m.mimeType.startsWith('video/');
+
 export function MaterialsPanel({
-  courseId,
   viewOnly = false,
   lessonId,
   title,
+  kind = 'all',
+  emptyText,
 }: MaterialsPanelProps) {
   const t = useTranslations('learning');
   const resolvedTitle = title ?? t('materialsLabel');
   const hasMaterialsManage = useAuthStore((s) => s.hasPermission(PERMISSION.MATERIALS_MANAGE));
   const canManage = hasMaterialsManage && !viewOnly;
-  const { data: allData, isLoading } = useCourseMaterials(courseId);
-  // Filter:
-  //  • lessonId berilgan bo'lsa — faqat SHU darsning fayllari
-  //  • aks holda — faqat KURS sathidagi fayllar (biror darsga biriktirilmagan)
-  //    Darsga biriktirilgan fayllar shu dars sahifasida ko'rinadi, kurs
-  //    sahifasida takrorlanmaydi.
-  const data = (allData ?? []).filter((m) =>
-    lessonId ? m.lessonId === lessonId : m.lessonId === null,
+  const { data: allData, isLoading } = useMaterials();
+  const data = (allData ?? []).filter(
+    (m) => m.lessonId === lessonId && (kind === 'all' || (kind === 'videos' ? isVideo(m) : !isVideo(m))),
   );
-  const upload = useUploadMaterial(courseId);
-  const remove = useRemoveMaterial(courseId);
+  const upload = useUploadMaterial();
+  const remove = useRemoveMaterial();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [removing, setRemoving] = useState<CourseMaterialDto | null>(null);
+  const [removing, setRemoving] = useState<LessonMaterialDto | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(
@@ -100,7 +98,7 @@ export function MaterialsPanel({
           <h3 className="text-sm font-semibold text-foreground">{resolvedTitle}</h3>
           {canManage ? (
             <p className="text-xs text-muted-foreground">
-              PDF, DOCX, XLSX, PPT, rasm, arxiv va boshqalar · Har biri ≤ {MAX_FILE_SIZE_LABEL}
+              {kind === 'videos' ? 'MP4 video' : 'PDF, DOCX, XLSX, PPT, rasm, arxiv va boshqalar'} · Har biri ≤ {MAX_FILE_SIZE_LABEL}
             </p>
           ) : null}
         </div>
@@ -145,7 +143,7 @@ export function MaterialsPanel({
             ref={inputRef}
             type="file"
             multiple
-            accept={ACCEPT_ATTR}
+            accept={kind === 'videos' ? '.mp4,video/mp4' : ACCEPT_ATTR}
             className="hidden"
             disabled={upload.isPending}
             onChange={(e) => {
@@ -173,7 +171,7 @@ export function MaterialsPanel({
         <div className="py-6 text-center text-sm text-muted-foreground">{t('loading')}</div>
       ) : !data || data.length === 0 ? (
         <div className="py-6 text-center text-sm text-muted-foreground">
-          {t('noMaterialsYet')}
+          {emptyText ?? t('noMaterialsYet')}
         </div>
       ) : (
         <ul className="divide-y divide-border/60">

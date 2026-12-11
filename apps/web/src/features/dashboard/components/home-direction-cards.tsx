@@ -6,7 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-import { useCoursesList } from '@/features/learning/hooks/use-learning';
+import { useLessons } from '@/features/learning/hooks/use-learning';
+import { useMaterials } from '@/features/learning/hooks/use-materials';
 import { useHomeMedia, useUploadHomeMedia } from '@/features/platform-settings/use-home-media';
 import type { HomeMediaCardKey } from '@/features/platform-settings/home-media-api';
 import { cn } from '@/shared/lib/cn';
@@ -34,20 +35,19 @@ interface DirectionCardSpec {
 
 /**
  * Ikkita katta yo'nalish kartasi — "Ekologik monitoring" va "Ta'lim" uchun.
- * `bosh-sahifa-prompt.md` maketiga mos. SUPER_ADMIN uchun rasm almashtirish
+ * `bosh-sahifa-prompt.md` maketiga mos. o'qituvchi uchun rasm almashtirish
  * tugmasi ko'rinadi (POST /settings/home-media — serverda rol tekshiriladi).
  */
 export function HomeDirectionCards() {
   const t = useTranslations('home');
-  const isSuperAdmin = useAuthStore((s) => s.hasRole('SUPER_ADMIN'));
+  const isTeacher = useAuthStore((s) => s.hasRole('TEACHER'));
 
-  const { data: coursesData } = useCoursesList({ page: 1, perPage: 100, isPublished: true });
+  const { data: lessons } = useLessons();
+  const { data: materials } = useMaterials();
   const { data: homeMedia } = useHomeMedia();
 
-  const coursesValue = coursesData ? String(coursesData.data.length) : '4';
-  const lessonsValue = coursesData
-    ? String(coursesData.data.reduce((sum, c) => sum + (c.lessonsCount ?? 0), 0))
-    : '58';
+  const lessonsValue = lessons ? String(lessons.filter((l) => !l.archivedAt).length) : '15';
+  const videosValue = materials ? String(materials.filter((m) => m.mimeType.startsWith('video/')).length) : '15';
 
   const ecoIndex = KPIS.find((k) => k.key === 'ecoIndex');
   const airQuality = KPIS.find((k) => k.key === 'airQuality');
@@ -78,8 +78,8 @@ export function HomeDirectionCards() {
       href: '/learning',
       titleKey: 'eduCard',
       chips: [
-        t('eduCard.chipCourses', { value: coursesValue }),
         t('eduCard.chipLessons', { value: lessonsValue }),
+        t('eduCard.chipVideos', { value: videosValue }),
       ],
     },
   ];
@@ -91,7 +91,7 @@ export function HomeDirectionCards() {
           key={card.cardKey}
           card={card}
           uploadedImageUrl={card.cardKey === 'eco' ? homeMedia?.ecoImageUrl : homeMedia?.eduImageUrl}
-          canEditImage={isSuperAdmin}
+          canEditImage={isTeacher}
         />
       ))}
     </section>
@@ -184,7 +184,7 @@ function DirectionCard({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title={`${t('changeImage')} — ${t('imageUploadHint')}`}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-foreground shadow-sm transition hover:bg-white"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 text-foreground shadow-sm transition hover:bg-card"
             >
               <ImageUp className="h-4 w-4" />
             </button>
@@ -202,7 +202,7 @@ function DirectionCard({
           {card.chips.map((chip) => (
             <span
               key={chip}
-              className="rounded-full bg-white/95 px-3 py-[5px] text-xs text-muted-foreground shadow-sm"
+              className="rounded-full bg-card/95 px-3 py-[5px] text-xs text-muted-foreground shadow-sm"
             >
               <ChipText text={chip} />
             </span>

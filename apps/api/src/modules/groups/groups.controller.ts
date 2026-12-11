@@ -18,7 +18,7 @@ import { MembersService } from './members.service';
 const Id = (name = 'id') => Param(name, ParseUUIDPipe);
 
 @Controller('groups')
-@Roles('SUPER_ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class GroupsController {
   constructor(
     private readonly groups: GroupsService,

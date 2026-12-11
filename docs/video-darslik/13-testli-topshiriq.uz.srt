@@ -1,0 +1,68 @@
+1
+00:00:03,200 --> 00:00:06,600
+Avval test yaratilib, nashr etilgan bo'lishi kerak («Test yaratish» videosi).
+
+2
+00:00:06,600 --> 00:00:10,199
+«Topshiriqlar» da «Yangi topshiriq» ni bosib, guruhni tanlang.
+
+3
+00:00:10,199 --> 00:00:13,599
+«Topshiriq turi» maydonida QUESTIONNAIRE ni tanlang.
+
+4
+00:00:13,599 --> 00:00:17,000
+Topshiriq nomini kiriting.
+
+5
+00:00:17,000 --> 00:00:20,399
+Tavsif yozing.
+
+6
+00:00:20,399 --> 00:00:23,799
+«Test (majburiy)» maydonida yaratilgan testni tanlang, muddatni belgilang va «Yaratish» ni bosing.
+
+7
+00:00:23,799 --> 00:00:27,199
+QUESTIONNAIRE turidagi topshiriq yaratildi.
+
+8
+00:00:27,199 --> 00:00:34,399
+O'quvchilar testni ko'rishi uchun: «Guruhlar → Mazmuni → Testlar» da testni, sanalarni, urinishlar sonini va taymerni belgilang.
+
+9
+00:00:34,399 --> 00:00:38,000
+«Biriktirish» ni bosing — test guruhga biriktirildi.
+
+10
+00:00:38,000 --> 00:00:46,400
+O'quvchi o'z emaili va paroli bilan kiradi.
+
+11
+00:00:46,400 --> 00:00:49,800
+O'quvchining bosh sahifasi.
+
+12
+00:00:49,800 --> 00:00:53,400
+«Ekologik testlar» da o'quvchi testni ko'radi va «Boshlash» ni bosadi.
+
+13
+00:00:53,400 --> 00:00:56,800
+O'quvchi savollarga javob beradi.
+
+14
+00:00:56,800 --> 00:01:04,000
+To'g'ri variantlarni belgilang.
+
+15
+00:01:04,000 --> 00:01:07,400
+«Testni topshirish» ni bosing.
+
+16
+00:01:07,400 --> 00:01:11,000
+Natija: 100% — test topshirildi.
+
+17
+00:01:11,000 --> 00:01:14,400
+«Topshiriqlar» da topshiriq avtomatik baholangan: 100/100.
+

@@ -19,7 +19,6 @@ export default function StatsPage() {
   const user = useAuthStore((s) => s.user);
   const isStudent =
     user?.roles?.includes('STUDENT') &&
-    !user?.roles?.includes('SUPER_ADMIN') &&
     !user?.roles?.includes('TEACHER');
 
   const { data: groups, isLoading } = useQuery({

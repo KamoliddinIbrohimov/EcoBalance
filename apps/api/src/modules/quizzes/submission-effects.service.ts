@@ -29,15 +29,12 @@ export class SubmissionEffectsService {
     ]);
   }
 
-  /** SA'larga, guruh o'qituvchisiga va test egasiga (takrorsiz). */
+  /** Guruh o'qituvchisiga va test egasiga (takrorsiz). */
   private async notify({ quiz, submission, teacherId }: SubmitContext) {
-    const [student, admins] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: submission.userId }, select: { firstName: true, lastName: true } }),
-      this.prisma.user.findMany({
-        where: { isActive: true, roles: { some: { role: { slug: 'SUPER_ADMIN' } } } },
-        select: { id: true },
-      }),
-    ]);
+    const student = await this.prisma.user.findUnique({
+      where: { id: submission.userId },
+      select: { firstName: true, lastName: true },
+    });
     const name = student ? `${student.firstName} ${student.lastName}`.trim() : 'Foydalanuvchi';
     const body = [`${name} «${quiz.titleUz}» testini topshirdi.`];
     if (submission.scorePercent !== null) {
@@ -53,24 +50,22 @@ export class SubmissionEffectsService {
         scorePercent: submission.scorePercent,
       },
     };
-    const adminIds = new Set(admins.map((a) => a.id));
-    const others = new Set([teacherId, quiz.ownerId].filter((id): id is string => !!id && !adminIds.has(id)));
+    const recipients = new Set([teacherId, quiz.ownerId].filter((id): id is string => !!id));
     await this.prisma.notification.createMany({
       data: [
-        ...[...adminIds].map((userId) => ({ ...base, userId, titleUz: 'Yangi test topshirildi' })),
-        ...[...others].map((userId) => ({ ...base, userId, titleUz: 'Guruhingiz talabasi test topshirdi' })),
+        ...[...recipients].map((userId) => ({ ...base, userId, titleUz: 'Guruhingiz talabasi test topshirdi' })),
       ],
     });
   }
 
   /**
-   * Shu testga bog'langan, talaba guruhidagi QUESTIONNAIRE topshiriqlarga
+   * Shu testga bog'langan, talaba guruhidagi yoki mavzu darajasidagi QUESTIONNAIRE topshiriqlarga
    * avto-baho: score = scorePercent × maxScore / 100 (oxirgi urinish yutadi).
    * Faqat Likert (ballsiz) so'rovnoma — baho qo'yilmaydi, faqat "topshirildi".
    */
   private async syncQuestionnaires({ quiz, submission, groupId }: SubmitContext) {
     const assignments = await this.prisma.assignment.findMany({
-      where: { kind: 'QUESTIONNAIRE', quizId: quiz.id, groupId },
+      where: { kind: 'QUESTIONNAIRE', quizId: quiz.id, OR: [{ groupId }, { groupId: null }] },
       select: { id: true, maxScore: true },
     });
     const now = new Date();

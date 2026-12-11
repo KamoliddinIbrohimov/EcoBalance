@@ -7,9 +7,10 @@ import { AppModule } from '../src/app.module';
 import type { PrismaService } from '../src/infra/prisma.service';
 import { StorageService } from '../src/infra/storage.service';
 import { configureApp } from '../src/main';
-import { FakeStorage, type Http, createApp, createUser, loginAdmin } from './app';
+import { STUDENT_LESSON_WHERE } from '../src/modules/lessons/lesson-access.service';
+import { FakeStorage, type Http, createApp, createLessonRow, createUser, loginAdmin } from './app';
 
-/** courses modulining `/lessons/:id` yo'llari LearningModule'dan OLDIN ro'yxatga olingan holat. */
+/** lessons modulining `/lessons/:id` yo'llari LearningModule'dan OLDIN ro'yxatga olingan holat. */
 @Controller('lessons')
 class ShadowLessonsController {
   @Get(':id')
@@ -45,27 +46,15 @@ describe('learning', () => {
   let loner: User;
   let groupA: string;
   let groupB: string;
-  let courseA: string;
-  let hiddenCourse: string;
+  let hiddenLesson: string;
   let lesson1: string;
   let lesson2: string;
   let lockedLesson: string;
 
   const as = (u: User | string) => ({ Authorization: `Bearer ${typeof u === 'string' ? u : u.token}` });
 
-  let seq = 0;
-  async function course(isPublished: boolean, groupId: string) {
-    seq += 1;
-    const c = await prisma.course.create({
-      data: { slug: `learn-${Date.now()}-${seq}`, nameUz: `Kurs ${seq}`, educationLevel: 'oliy-talim', isPublished },
-    });
-    await prisma.courseGroup.create({ data: { courseId: c.id, groupId } });
-    return c.id;
-  }
-  const lesson = (courseId: string, orderIndex: number) =>
-    prisma.lesson
-      .create({ data: { courseId, orderIndex, lessonType: 'MARUZA', titleUz: `Dars ${orderIndex}` } })
-      .then((l) => l.id);
+  const lesson = (titleUz: string, isPublished = true) =>
+    createLessonRow(prisma, { titleUz, isPublished }).then((l) => l.id);
 
   async function createAssignment(teacher: User, body: Record<string, unknown>) {
     const res = await http
@@ -94,27 +83,35 @@ describe('learning', () => {
         { groupId: groupB, studentId: studentB.id },
       ],
     });
-    courseA = await course(true, groupA);
-    hiddenCourse = await course(false, groupA);
-    lesson1 = await lesson(courseA, 1);
-    lesson2 = await lesson(courseA, 2);
-    lockedLesson = await lesson(courseA, 3);
+    lesson1 = await lesson('Dars 1');
+    lesson2 = await lesson('Dars 2');
+    lockedLesson = await lesson('Dars 3');
+    hiddenLesson = await lesson('Yashirin dars', false);
     await prisma.groupLessonRelease.create({ data: { groupId: groupA, lessonId: lockedLesson, status: 'LOCKED' } });
   });
   afterAll(() => app.close());
 
   describe('assignments CRUD va ko‘rinish', () => {
-    it("faqat o'z guruhiga yaratish mumkin", async () => {
-      const created = await createAssignment(teacherA, { courseId: courseA, lessonId: lesson1, dueAt: inHours(24) });
-      expect(created).toMatchObject({ kind: 'TASK', maxScore: 100, groupId: groupA, courseId: courseA, submissionCount: 0 });
+    it("istalgan o'qituvchi yaratadi, talaba — yo'q; mavzu mavjud bo'lishi kerak", async () => {
+      const created = await createAssignment(teacherA, { lessonId: lesson1, dueAt: inHours(24) });
+      expect(created).toMatchObject({ kind: 'TASK', maxScore: 100, groupId: groupA, lessonId: lesson1, submissionCount: 0 });
+      expect(created).not.toHaveProperty('courseId');
+      expect(created).not.toHaveProperty('moduleId');
 
-      await http.post('/api/v1/assignments').set(as(teacherB)).send({ groupId: groupA, titleUz: 'Begona' }).expect(404);
+      const byB = await http.post('/api/v1/assignments').set(as(teacherB)).send({ groupId: groupA, titleUz: 'B dan' }).expect(201);
+      expect(byB.body.data.groupId).toBe(groupA);
+      await http.post('/api/v1/assignments').set(as(teacherA)).send({ groupId: '0190f5c2-0000-7000-8000-000000000000', titleUz: 'Yo‘q guruh' }).expect(404);
       await http.post('/api/v1/assignments').set(as(studentA1)).send({ groupId: groupA, titleUz: 'Talaba' }).expect(403);
-      const other = await course(true, groupB);
+      const otherLesson = await createLessonRow(prisma, { titleUz: 'Boshqa mavzu' });
       await http
         .post('/api/v1/assignments')
         .set(as(teacherA))
-        .send({ groupId: groupA, titleUz: 'Bog‘lanmagan', courseId: other })
+        .send({ groupId: groupA, titleUz: 'Mos', lessonId: otherLesson.id })
+        .expect(201);
+      await http
+        .post('/api/v1/assignments')
+        .set(as(teacherA))
+        .send({ groupId: groupA, titleUz: 'Yo‘q mavzu', lessonId: '0190f5c2-0000-7000-8000-000000000000' })
         .expect(400);
       await http
         .post('/api/v1/assignments')
@@ -123,9 +120,9 @@ describe('learning', () => {
         .expect(400);
     });
 
-    it("talaba faqat o'z guruhi va nashr etilgan kurs topshiriqlarini ko'radi", async () => {
+    it("talaba faqat o'z guruhi va ko'rinadigan mavzu topshiriqlarini ko'radi", async () => {
       const visible = await createAssignment(teacherA, { titleUz: 'Ko‘rinadi' });
-      const hidden = await createAssignment(teacherA, { titleUz: 'Yashirin', courseId: hiddenCourse });
+      const hidden = await createAssignment(teacherA, { titleUz: 'Yashirin', lessonId: hiddenLesson });
       const ofB = (
         await http.post('/api/v1/assignments').set(as(teacherB)).send({ groupId: groupB, titleUz: 'B topshiriq' }).expect(201)
       ).body.data;
@@ -142,7 +139,7 @@ describe('learning', () => {
       expect(a1).not.toContain(ofB.id);
       expect(await ids(studentB)).toEqual([ofB.id]);
       expect(await ids(loner)).toEqual([]);
-      expect(await ids(teacherB)).toEqual([ofB.id]);
+      expect(await ids(teacherB)).toEqual(expect.arrayContaining([visible.id, hidden.id, ofB.id]));
       expect(await ids(teacherA)).toEqual(expect.arrayContaining([visible.id, hidden.id]));
       expect(await ids(admin)).toEqual(expect.arrayContaining([visible.id, ofB.id]));
       expect(await ids(studentA1, `&groupId=${groupB}`)).toEqual([]);
@@ -165,13 +162,14 @@ describe('learning', () => {
       expect(res.body.data).toMatchObject({ titleUz: 'Yangi nom', allowLate: true, latePenaltyPercent: 15 });
 
       await http.patch(`/api/v1/assignments/${a.id}`).set(as(teacherA)).send({ dueAt: inHours(-5) }).expect(400);
-      await http.patch(`/api/v1/assignments/${a.id}`).set(as(teacherB)).send({ titleUz: 'Begona' }).expect(404);
+      await http.patch(`/api/v1/assignments/${a.id}`).set(as(studentA1)).send({ titleUz: 'Talaba' }).expect(403);
+      await http.patch(`/api/v1/assignments/${a.id}`).set(as(teacherB)).send({ titleUz: 'B tahriri' }).expect(200);
     });
 
-    it("o'chirish — faqat egasi", async () => {
+    it("o'chirish — istalgan o'qituvchi, talaba — yo'q", async () => {
       const a = await createAssignment(teacherA, {});
-      await http.delete(`/api/v1/assignments/${a.id}`).set(as(teacherB)).expect(404);
-      await http.delete(`/api/v1/assignments/${a.id}`).set(as(teacherA)).expect(204);
+      await http.delete(`/api/v1/assignments/${a.id}`).set(as(studentA1)).expect(403);
+      await http.delete(`/api/v1/assignments/${a.id}`).set(as(teacherB)).expect(204);
       expect(await prisma.assignment.findUnique({ where: { id: a.id } })).toBeNull();
     });
   });
@@ -192,12 +190,12 @@ describe('learning', () => {
       const list = await http.get(`/api/v1/assignments/${a.id}/submissions`).set(as(teacherA)).expect(200);
       expect(list.body.data).toHaveLength(1);
       expect(list.body.data[0].student).toMatchObject({ id: studentA1.id });
-      await http.get(`/api/v1/assignments/${a.id}/submissions`).set(as(teacherB)).expect(404);
+      await http.get(`/api/v1/assignments/${a.id}/submissions`).set(as(teacherB)).expect(200);
       await http.get(`/api/v1/assignments/${a.id}/submissions`).set(as(studentA1)).expect(403);
 
       const grade = (body: object, u: User) =>
         http.patch(`/api/v1/assignments/submissions/${sub.id}/grade`).set(as(u)).send(body);
-      expect((await grade({ score: 40 }, teacherB)).status).toBe(404);
+      expect((await grade({ score: 40 }, studentA2)).status).toBe(403);
       expect((await grade({ score: 51 }, teacherA)).status).toBe(400);
       const graded = await grade({ score: 40, feedbackUz: 'Yaxshi' }, teacherA);
       expect(graded.status).toBe(200);
@@ -205,7 +203,7 @@ describe('learning', () => {
 
       await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(studentA1)).send({ textUz: 'Qayta' }).expect(400);
 
-      await http.post(`/api/v1/assignments/submissions/${sub.id}/reopen`).set(as(teacherB)).send({}).expect(404);
+      await http.post(`/api/v1/assignments/submissions/${sub.id}/reopen`).set(as(studentA1)).send({}).expect(403);
       const reopened = await http.post(`/api/v1/assignments/submissions/${sub.id}/reopen`).set(as(teacherA)).send({}).expect(201);
       expect(reopened.body.data).toMatchObject({ status: 'RETURNED', feedbackUz: 'Yaxshi', score: 40 });
 
@@ -248,7 +246,7 @@ describe('learning', () => {
 
       await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(studentA2)).send({ textUz: 'kech' }).expect(400);
       await http.post(url(studentA2.id)).set(as(teacherA)).send({}).expect(422);
-      await http.post(url(studentA2.id)).set(as(teacherB)).send({ extraMinutes: 30 }).expect(404);
+      await http.post(url(studentA2.id)).set(as(studentA2)).send({ extraMinutes: 30 }).expect(403);
       await http.post(url(studentB.id)).set(as(teacherA)).send({ extraMinutes: 30 }).expect(400);
 
       // extraMinutes TASK muddatiga qo'shiladi: 2 soat kechikishga 30 daqiqa yetmaydi.
@@ -339,7 +337,7 @@ describe('learning', () => {
       expect(own.body.data.url).toContain(res.body.data.fileKey);
       await http.get(`/api/v1/assignments/submissions/${sid}/file-url`).set(as(teacherA)).expect(200);
       await http.get(`/api/v1/assignments/submissions/${sid}/file-url`).set(as(studentA2)).expect(404);
-      await http.get(`/api/v1/assignments/submissions/${sid}/file-url`).set(as(teacherB)).expect(404);
+      await http.get(`/api/v1/assignments/submissions/${sid}/file-url`).set(as(teacherB)).expect(200);
     });
 
     it('o‘qituvchi shablon fayl biriktiradi, talaba URL oladi', async () => {
@@ -347,9 +345,9 @@ describe('learning', () => {
       await http.get(`/api/v1/assignments/${a.id}/attachment-url`).set(as(studentA1)).expect(404);
       await http
         .post(`/api/v1/assignments/${a.id}/attachment`)
-        .set(as(teacherB))
+        .set(as(studentA1))
         .attach('file', PDF, { filename: 'shablon.pdf', contentType: 'application/pdf' })
-        .expect(404);
+        .expect(403);
       const up = await http
         .post(`/api/v1/assignments/${a.id}/attachment`)
         .set(as(teacherA))
@@ -398,7 +396,10 @@ describe('learning', () => {
       expect(mine.body.data.find((p: { lessonId: string }) => p.lessonId === lesson1)).toMatchObject({ viewCount: 1 });
 
       await http.post(`/api/v1/lessons/${lesson1}/progress`).set(as(teacherA)).send({ completed: true }).expect(403);
-      await http.post(`/api/v1/lessons/${lesson1}/progress`).set(as(studentB)).send({ completed: true }).expect(404);
+      // Mavzular barcha guruhlarga ochiq; guruhsiz talaba va yashirin mavzu — yo'q.
+      await http.post(`/api/v1/lessons/${lesson1}/progress`).set(as(studentB)).send({ completed: true }).expect(200);
+      await http.post(`/api/v1/lessons/${lesson1}/progress`).set(as(loner)).send({ completed: true }).expect(404);
+      await http.post(`/api/v1/lessons/${hiddenLesson}/progress`).set(as(studentA1)).send({ completed: true }).expect(404);
       await http.post(`/api/v1/lessons/${lockedLesson}/progress`).set(as(studentA1)).send({ completed: true }).expect(404);
       await http.post('/api/v1/lessons/not-a-uuid/progress').set(as(studentA1)).send({ completed: true }).expect(400);
 
@@ -416,17 +417,24 @@ describe('learning', () => {
       expect((await http.get('/api/v1/stats/me').set(as(admin)).expect(200)).body).toEqual({ data: null });
       expect((await http.get('/api/v1/stats/me').set(as(loner)).expect(200)).body).toEqual({ data: null });
 
+      // Test bazasi fayllar orasida umumiy — jami talabaga ko'rinadigan mavzular soni bazadan olinadi.
+      const total = await prisma.lesson.count({ where: STUDENT_LESSON_WHERE });
       const me = await http.get('/api/v1/stats/me').set(as(studentA1)).expect(200);
-      expect(me.body.data).toMatchObject({ studentId: studentA1.id, lessonsTotal: 3, lessonsCompleted: 1, progressPercent: 33 });
+      expect(me.body.data).toMatchObject({
+        studentId: studentA1.id,
+        lessonsTotal: total,
+        lessonsCompleted: 1,
+        progressPercent: Math.round(100 / total),
+      });
       expect(me.body.data.assignmentsSubmitted).toBeGreaterThan(0);
     });
 
-    it('guruh statistikasi — faqat guruh o‘qituvchisi va SA', async () => {
+    it('guruh statistikasi — istalgan o‘qituvchi, talaba — yo‘q', async () => {
       const g = await http.get(`/api/v1/stats/groups/${groupA}`).set(as(teacherA)).expect(200);
       expect(g.body.data).toMatchObject({ groupId: groupA, studentCount: 2 });
       expect(g.body.data.pendingSubmissions).toBeGreaterThan(0);
       await http.get(`/api/v1/stats/groups/${groupA}`).set(as(admin)).expect(200);
-      await http.get(`/api/v1/stats/groups/${groupA}`).set(as(teacherB)).expect(404);
+      await http.get(`/api/v1/stats/groups/${groupA}`).set(as(teacherB)).expect(200);
       await http.get(`/api/v1/stats/groups/${groupA}`).set(as(studentA1)).expect(403);
 
       const rows = await http.get(`/api/v1/stats/groups/${groupA}/students`).set(as(teacherA)).expect(200);
@@ -436,16 +444,17 @@ describe('learning', () => {
         totalStudyTimeSec: expect.any(Number),
         risks: expect.any(Array),
       });
-      await http.get(`/api/v1/stats/groups/${groupA}/students`).set(as(teacherB)).expect(404);
+      await http.get(`/api/v1/stats/groups/${groupA}/students`).set(as(teacherB)).expect(200);
+      await http.get(`/api/v1/stats/groups/${groupA}/students`).set(as(studentA1)).expect(403);
     });
 
-    it('talaba overview va timeline — egalik tekshiruvi', async () => {
+    it('talaba overview va timeline — o‘zi yoki o‘qituvchi; boshqa talaba — yo‘q', async () => {
       const own = await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(studentA1)).expect(200);
       expect(own.body.data).toMatchObject({ studentId: studentA1.id, totalStudyTimeSec: 30, weeklyActivity: expect.any(Object) });
       expect(own.body.data.weeklyActivity.LESSON_HEARTBEAT).toBe(1);
 
       await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(teacherA)).expect(200);
-      await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(teacherB)).expect(404);
+      await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(teacherB)).expect(200);
       await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(studentA2)).expect(404);
 
       const tl = await http.get(`/api/v1/stats/students/${studentA1.id}/timeline`).set(as(teacherA)).expect(200);
@@ -458,6 +467,115 @@ describe('learning', () => {
         .expect(200);
       expect(future.body.data).toEqual([]);
       await http.get(`/api/v1/stats/students/${studentA1.id}/timeline?from=yesterday`).set(as(teacherA)).expect(422);
+    });
+  });
+
+  describe('mavzu darajasidagi topshiriqlar (groupId = null)', () => {
+    const ids = async (u: User | string, query = '') => {
+      const res = await http.get(`/api/v1/assignments?perPage=100${query}`).set(as(u)).expect(200);
+      return res.body.data.map((a: { id: string }) => a.id) as string[];
+    };
+    const createLessonTask = async (body: Record<string, unknown>) => {
+      const res = await http.post('/api/v1/assignments').set(as(teacherA)).send({ titleUz: 'Mavzu topshirig‘i', ...body });
+      expect(res.status).toBe(201);
+      return res.body.data as { id: string; groupId: string | null; lessonId: string | null };
+    };
+    const noticesFor = (type: string, assignmentId: string) =>
+      prisma.notification.findMany({ where: { type, data: { path: ['assignmentId'], equals: assignmentId } } });
+
+    it('barcha guruh talabalariga ko‘rinadi, har biri topshira oladi; bildirishnoma — faol guruhlarga', async () => {
+      const a = await createLessonTask({ lessonId: lesson2, dueAt: inHours(24) });
+      expect(a).toMatchObject({ groupId: null, lessonId: lesson2 });
+
+      expect(await ids(studentA1)).toContain(a.id);
+      expect(await ids(studentB)).toContain(a.id);
+      expect(await ids(loner)).not.toContain(a.id);
+      // O'qituvchining mavzu ro'yxatida — bir marta.
+      expect((await ids(teacherA, `&lessonId=${lesson2}`)).filter((id) => id === a.id)).toHaveLength(1);
+
+      const subA = await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(studentA1)).send({ textUz: 'A javobi' }).expect(201);
+      const subB = await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(studentB)).send({ textUz: 'B javobi' }).expect(201);
+      await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(loner)).send({ textUz: 'x' }).expect(404);
+      await http.get(`/api/v1/assignments/${a.id}/my-submission`).set(as(studentB)).expect(200);
+
+      const list = await http.get(`/api/v1/assignments/${a.id}/submissions`).set(as(teacherB)).expect(200);
+      expect(list.body.data.map((s: { id: string }) => s.id)).toEqual(
+        expect.arrayContaining([subA.body.data.id, subB.body.data.id]),
+      );
+      await http.patch(`/api/v1/assignments/submissions/${subB.body.data.id}/grade`).set(as(teacherA)).send({ score: 80 }).expect(200);
+
+      // Javob haqida — javob bergan talaba guruhining ustoziga (va muallifga).
+      const submitted = await noticesFor('assignment.submitted', a.id);
+      expect(submitted.map((n) => n.userId)).toEqual(expect.arrayContaining([teacherA.id, teacherB.id]));
+      // Yaratilganda — barcha faol guruh talabalariga, guruhsizga emas.
+      const created = (await noticesFor('assignment.created', a.id)).map((n) => n.userId);
+      expect(created).toEqual(expect.arrayContaining([studentA1.id, studentA2.id, studentB.id]));
+      expect(created).not.toContain(loner.id);
+
+      // Uzaytirish — istalgan guruh talabasiga; guruhsizga — yo'q.
+      await http.post(`/api/v1/assignments/${a.id}/accommodations/${studentB.id}`).set(as(teacherA)).send({ extraMinutes: 10 }).expect(200);
+      await http.post(`/api/v1/assignments/${a.id}/accommodations/${loner.id}`).set(as(teacherA)).send({ extraMinutes: 10 }).expect(400);
+
+      // Statistikada ham hisoblanadi.
+      const meB = await http.get('/api/v1/stats/me').set(as(studentB)).expect(200);
+      expect(meB.body.data).toMatchObject({ assignmentsSubmitted: 1, assignmentsGraded: 1 });
+      const gA = await http.get(`/api/v1/stats/groups/${groupA}`).set(as(teacherA)).expect(200);
+      expect(gA.body.data.pendingSubmissions).toBeGreaterThan(0);
+    });
+
+    it('topshiriqdan KEYIN yaratilgan guruh talabasi ham ko‘radi va topshiradi', async () => {
+      const a = await createLessonTask({ lessonId: lesson1, titleUz: 'Oldindan berilgan' });
+      const late = await createUser(http, admin, 'STUDENT');
+      const groupLate = (await prisma.group.create({ data: { nameUz: 'Kech guruh', teacherId: teacherB.id } })).id;
+      await prisma.groupMember.create({ data: { groupId: groupLate, studentId: late.id } });
+
+      expect(await ids(late)).toContain(a.id);
+      await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(late)).send({ textUz: 'Kech javob' }).expect(201);
+    });
+
+    it('guruhga bog‘langan mavzu topshirig‘i boshqa guruhga ko‘rinmaydi', async () => {
+      const onlyA = await createLessonTask({ lessonId: lesson1, groupId: groupA, titleUz: 'Faqat A' });
+      expect(onlyA.groupId).toBe(groupA);
+      expect(await ids(studentA1)).toContain(onlyA.id);
+      expect(await ids(studentB)).not.toContain(onlyA.id);
+      await http.post(`/api/v1/assignments/${onlyA.id}/submissions`).set(as(studentB)).send({ textUz: 'x' }).expect(404);
+    });
+
+    it('mavzusiz va guruhsiz topshiriq rad etiladi; mavzu darajasidagini mavzusiz qilib bo‘lmaydi', async () => {
+      await http.post('/api/v1/assignments').set(as(teacherA)).send({ titleUz: 'Hech qayerga' }).expect(400);
+      await http
+        .post('/api/v1/assignments')
+        .set(as(teacherA))
+        .send({ titleUz: 'Hech qayerga', groupId: null, lessonId: null })
+        .expect(400);
+
+      const a = await createLessonTask({ lessonId: lesson1, titleUz: 'Mavzusiz qolmasin' });
+      await http.patch(`/api/v1/assignments/${a.id}`).set(as(teacherA)).send({ lessonId: null }).expect(400);
+      await http.patch(`/api/v1/assignments/${a.id}`).set(as(teacherA)).send({ lessonId: lesson2 }).expect(200);
+    });
+
+    it("o'qituvchi ?groupId bilan — shu guruh topshiriqlari + mavzu darajasidagilar", async () => {
+      const shared = await createLessonTask({ lessonId: lesson1, titleUz: 'Umumiy' });
+      const ofA = await createAssignment(teacherA, { titleUz: 'A guruhniki' });
+      const ofB = (
+        await http.post('/api/v1/assignments').set(as(teacherB)).send({ groupId: groupB, titleUz: 'B guruhniki' }).expect(201)
+      ).body.data as { id: string };
+
+      const forB = await ids(teacherA, `&groupId=${groupB}`);
+      expect(forB).toEqual(expect.arrayContaining([shared.id, ofB.id]));
+      expect(forB).not.toContain(ofA.id);
+      const forA = await ids(teacherA, `&groupId=${groupA}`);
+      expect(forA).toEqual(expect.arrayContaining([shared.id, ofA.id]));
+      expect(forA).not.toContain(ofB.id);
+    });
+
+    it('yashirin (nashr etilmagan) mavzuning topshirig‘i talabalarga ko‘rinmaydi, bildirishnoma ketmaydi', async () => {
+      const a = await createLessonTask({ lessonId: hiddenLesson, titleUz: 'Yashirin mavzu topshirig‘i' });
+      expect(await ids(studentA1)).not.toContain(a.id);
+      expect(await ids(studentB)).not.toContain(a.id);
+      expect(await ids(teacherB)).toContain(a.id);
+      await http.post(`/api/v1/assignments/${a.id}/submissions`).set(as(studentB)).send({ textUz: 'x' }).expect(404);
+      expect(await prisma.notification.count({ where: { data: { path: ['assignmentId'], equals: a.id } } })).toBe(0);
     });
   });
 });

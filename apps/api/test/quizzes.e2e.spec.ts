@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 
 import type { PrismaService } from '../src/infra/prisma.service';
 import { scoreSubmission } from '../src/modules/quizzes/scoring';
-import { type Http, createApp, createUser, loginAdmin } from './app';
+import { type Http, createApp, createLessonRow, createUser, loginAdmin } from './app';
 
 describe('scoreSubmission (sof)', () => {
   const opts = (correct: string) =>
@@ -130,28 +130,26 @@ describe('quizzes', () => {
     expect(list.body.data.find((q: { id: string }) => q.id === id)).toMatchObject({ questionCount: 2 });
   });
 
-  it("B o'qituvchi A ning testini ko'rmaydi/tahrirlay olmaydi; LIBRARY — faqat ro'yxatda", async () => {
+  it("B o'qituvchi A ning testini ko'radi va tahrirlaydi; talaba — 403", async () => {
     const { id, q1 } = await makeQuiz(teacherA.token);
     const listB = async () =>
       (await http.get('/api/v1/quizzes?perPage=100').set(as(teacherB.token)).expect(200)).body.data.map((q: { id: string }) => q.id);
 
-    expect(await listB()).not.toContain(id);
-    await http.get(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(404);
-    await http.patch(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).send({ titleUz: 'Buzildi' }).expect(404);
-    await http.delete(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(404);
-    await http.post(`/api/v1/quizzes/${id}/questions`).set(as(teacherB.token)).send({ type: 'LIKERT_5', textUz: 'Begona' }).expect(404);
-    await http.patch(`/api/v1/quizzes/questions/${q1}`).set(as(teacherB.token)).send({ textUz: 'Begona' }).expect(404);
-    await http.get(`/api/v1/quizzes/${id}/submissions`).set(as(teacherB.token)).expect(404);
-
-    await prisma.quiz.update({ where: { id }, data: { visibility: 'LIBRARY' } });
     expect(await listB()).toContain(id);
-    await http.get(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(404); // javob kaliti yo'q
-    await http.patch(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).send({ titleUz: 'Buzildi' }).expect(403);
-    await http.delete(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(403);
+    const detail = await http.get(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(200);
+    expect(detail.body.data.questions[0].options[0]).toHaveProperty('isCorrect');
+    await http.patch(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).send({ titleUz: 'B tahriri' }).expect(200);
+    await http.post(`/api/v1/quizzes/${id}/questions`).set(as(teacherB.token)).send({ type: 'LIKERT_5', textUz: 'B savoli' }).expect(201);
+    await http.patch(`/api/v1/quizzes/questions/${q1}`).set(as(teacherB.token)).send({ textUz: 'B tahriri' }).expect(200);
+    await http.get(`/api/v1/quizzes/${id}/submissions`).set(as(teacherB.token)).expect(200);
 
-    // SA hammasini boshqaradi
-    await http.patch(`/api/v1/quizzes/${id}`).set(as(admin)).send({ titleUz: 'SA tahriri' }).expect(200);
-    await http.delete(`/api/v1/quizzes/${id}`).set(as(admin)).expect(204);
+    // Talaba boshqaruv API'siga kira olmaydi.
+    await http.get(`/api/v1/quizzes/${id}`).set(as(student.token)).expect(403);
+    await http.patch(`/api/v1/quizzes/${id}`).set(as(student.token)).send({ titleUz: 'Talaba' }).expect(403);
+    await http.delete(`/api/v1/quizzes/${id}`).set(as(student.token)).expect(403);
+
+    await http.delete(`/api/v1/quizzes/${id}`).set(as(teacherB.token)).expect(204);
+    await http.get(`/api/v1/quizzes/${id}`).set(as(teacherA.token)).expect(404);
   });
 
   it("talaba /quizzes ga kira olmaydi", async () => {
@@ -185,6 +183,18 @@ describe('quizzes', () => {
     await prisma.quiz.update({ where: { id }, data: { timeLimitMinutes: 15 } });
     const assignment = await prisma.assignment.create({
       data: { groupId, createdById: teacherA.id, kind: 'QUESTIONNAIRE', titleUz: 'So‘rovnoma', maxScore: 20, quizId: id },
+    });
+    // Mavzu darajasidagi (groupId = null) so'rovnoma ham avto-baholanadi.
+    const lessonLevel = await prisma.assignment.create({
+      data: {
+        groupId: null,
+        lessonId: (await createLessonRow(prisma, { titleUz: 'So‘rovnoma mavzusi' })).id,
+        createdById: teacherA.id,
+        kind: 'QUESTIONNAIRE',
+        titleUz: 'Mavzu so‘rovnomasi',
+        maxScore: 10,
+        quizId: id,
+      },
     });
 
     const eco = await http.get('/api/v1/my-quizzes/ekologik').set(as(student.token)).expect(200);
@@ -221,6 +231,10 @@ describe('quizzes', () => {
       where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: student.id } },
     });
     expect(graded).toMatchObject({ status: 'GRADED', score: 10 });
+    const gradedLessonLevel = await prisma.assignmentSubmission.findUniqueOrThrow({
+      where: { assignmentId_studentId: { assignmentId: lessonLevel.id, studentId: student.id } },
+    });
+    expect(gradedLessonLevel).toMatchObject({ status: 'GRADED', score: 5 });
     // Guruh o'qituvchisiga (= egasi) bitta bildirishnoma
     expect(await prisma.notification.count({ where: { userId: teacherA.id, type: 'QUIZ_SUBMITTED' } })).toBe(1);
 
@@ -241,13 +255,12 @@ describe('quizzes', () => {
     expect(detail.body.data.answers.map((a: { value: string }) => a.value).sort()).toEqual(['4', 'A', 'C']);
     await http.get(`/api/v1/my-quizzes/submissions/${sub.body.data.id}`).set(as(outsider.token)).expect(404);
 
-    // O'qituvchi natijalari: egasi — hammasi; LIBRARY orqali B — faqat o'z guruhi talabalari
+    // O'qituvchi natijalari: egasi ham, boshqa o'qituvchi ham — hammasi
     const results = await http.get(`/api/v1/quizzes/${id}/submissions?perPage=10`).set(as(teacherA.token)).expect(200);
     expect(results.body.meta).toMatchObject({ total: 2, perPage: 10 });
     expect(results.body.data[0].user).toMatchObject({ id: student.id, email: student.email });
-    await prisma.quiz.update({ where: { id }, data: { visibility: 'LIBRARY' } });
     const resultsB = await http.get(`/api/v1/quizzes/${id}/submissions`).set(as(teacherB.token)).expect(200);
-    expect(resultsB.body.meta.total).toBe(0);
+    expect(resultsB.body.meta.total).toBe(2);
   });
 
   it('noto‘g‘ri javoblar — 400/422', async () => {
@@ -291,28 +304,28 @@ describe('quizzes', () => {
     }
   });
 
-  it("dars testlari: by-lesson faqat guruhga biriktirilgan va nashr qilinganlar", async () => {
-    const course = await prisma.course.create({
-      data: { slug: `kurs-${Date.now()}`, nameUz: 'Kurs', educationLevel: 'oliy-talim', ownerId: teacherA.id },
-    });
-    const lesson = await prisma.lesson.create({
-      data: { courseId: course.id, orderIndex: 0, lessonType: 'MARUZA', titleUz: 'Dars 1' },
-    });
-    // B o'qituvchi begona kurs darsiga test qo'sha olmaydi
-    await http.post('/api/v1/quizzes').set(as(teacherB.token)).send({ titleUz: 'Begona', lessonId: lesson.id }).expect(404);
+  it("dars testlari: nashr etilganda guruhlarga ochiladi; by-lesson faqat guruhga biriktirilgan va nashr qilinganlar", async () => {
+    const lesson = await createLessonRow(prisma, { titleUz: 'Dars 1' });
+    // B o'qituvchi ham bu darsga test qo'sha oladi (qoralama — talabaga ko'rinmaydi); talaba — yo'q
+    await http.post('/api/v1/quizzes').set(as(teacherB.token)).send({ titleUz: 'B testi', lessonId: lesson.id }).expect(201);
+    await http.post('/api/v1/quizzes').set(as(student.token)).send({ titleUz: 'Talaba', lessonId: lesson.id }).expect(403);
+    await http.post('/api/v1/quizzes').set(as(teacherA.token)).send({ titleUz: 'Yo‘q dars', lessonId: '0190f5c2-0000-7000-8000-000000000000' }).expect(404);
 
     const bound = await makeQuiz(teacherA.token, { lessonId: lesson.id });
     const unbound = await makeQuiz(teacherA.token, { lessonId: lesson.id });
     await publish(bound.id);
     await publish(unbound.id);
-    await bind(bound.id);
+    // Nashr etilgan mavzu testi avtomatik barcha guruhlarga biriktiriladi.
+    expect(await prisma.groupQuiz.findUnique({ where: { quizId_groupId: { quizId: bound.id, groupId } } })).not.toBeNull();
+    // O'qituvchi guruhdan ajratsa — talabaga ko'rinmaydi.
+    await http.delete(`/api/v1/groups/${groupId}/quizzes/${unbound.id}`).set(as(teacherA.token)).expect(204);
 
     const res = await http.get(`/api/v1/my-quizzes/by-lesson/${lesson.id}`).set(as(student.token)).expect(200);
     expect(res.body.data.map((q: { id: string }) => q.id)).toEqual([bound.id]);
     expect((await http.get(`/api/v1/my-quizzes/by-lesson/${lesson.id}`).set(as(teacherA.token)).expect(200)).body.data).toEqual([]);
 
     const take = await http.get(`/api/v1/my-quizzes/${bound.id}/take`).set(as(student.token)).expect(200);
-    expect(take.body.data.lesson).toMatchObject({ id: lesson.id, titleUz: 'Dars 1', course: { id: course.id, nameUz: 'Kurs' } });
+    expect(take.body.data.lesson).toEqual({ id: lesson.id, titleUz: 'Dars 1', orderIndex: lesson.orderIndex });
 
     // standaloneOnly dars testlarini chiqarmaydi; ekologik ham
     const standalone = await http.get('/api/v1/quizzes?standaloneOnly=true&perPage=100').set(as(teacherA.token)).expect(200);

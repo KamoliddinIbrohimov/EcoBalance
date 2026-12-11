@@ -122,46 +122,24 @@ export class ProgressService {
   }
 
   /**
-   * Talabaga ochiq dars: kurs, modul va dars nashr etilgan, arxivlanmagan;
-   * talaba FAOL guruhda, kurs shu guruhga biriktirilgan; dars (yoki moduli)
-   * uchun release ochiq. Aks holda 404.
+   * Talabaga ochiq dars: nashr etilgan, arxivlanmagan; talaba FAOL guruhda;
+   * dars uchun release (bo'lsa) ochiq. Aks holda 404.
    */
   private async assertLessonOpen(lessonId: string, studentId: string) {
     const [lesson, member] = await Promise.all([
       this.prisma.lesson.findUnique({
         where: { id: lessonId },
-        select: {
-          courseId: true,
-          moduleId: true,
-          isPublished: true,
-          archivedAt: true,
-          course: { select: { isPublished: true } },
-          module: { select: { isPublished: true } },
-        },
+        select: { isPublished: true, archivedAt: true },
       }),
       this.access.membership(studentId),
     ]);
-    const published =
-      lesson && lesson.course.isPublished && lesson.isPublished && !lesson.archivedAt && lesson.module?.isPublished !== false;
+    const published = lesson && lesson.isPublished && !lesson.archivedAt;
     if (!published || !member?.group.isActive) throw new NotFoundException('Dars topilmadi');
 
-    const [link, releases] = await Promise.all([
-      this.prisma.courseGroup.findUnique({
-        where: { courseId_groupId: { courseId: lesson.courseId, groupId: member.groupId } },
-        select: { courseId: true },
-      }),
-      this.prisma.groupLessonRelease.findMany({
-        where: {
-          groupId: member.groupId,
-          OR: [{ lessonId }, ...(lesson.moduleId ? [{ moduleId: lesson.moduleId }] : [])],
-        },
-        select: { lessonId: true, status: true, opensAt: true, closesAt: true },
-      }),
-    ]);
-    if (!link) throw new NotFoundException('Dars topilmadi');
-
-    // Dars darajasidagi release modul darajasidagidan ustun.
-    const release = releases.find((r) => r.lessonId === lessonId) ?? releases[0];
+    const release = await this.prisma.groupLessonRelease.findUnique({
+      where: { groupId_lessonId: { groupId: member.groupId, lessonId } },
+      select: { status: true, opensAt: true, closesAt: true },
+    });
     if (release && !isReleaseOpen(release)) throw new NotFoundException('Dars hali ochilmagan');
   }
 }

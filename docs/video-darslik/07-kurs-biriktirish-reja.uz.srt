@@ -1,0 +1,24 @@
+1
+00:00:03,200 --> 00:00:06,800
+Guruh kartasida «Mazmuni» ni bosib, kursni tanlang.
+
+2
+00:00:06,800 --> 00:00:10,199
+«Biriktirish» ni bosing — kurs guruhga biriktirildi.
+
+3
+00:00:10,199 --> 00:00:13,599
+Oynani yoping. Endi «Rejalashtirish» ni bosing.
+
+4
+00:00:13,599 --> 00:00:16,999
+Modulni (yoki darsni), ochilish sanasini va «Rejalashtirilgan» holatini tanlang.
+
+5
+00:00:16,999 --> 00:00:20,599
+Modul rejada paydo bo'ldi: 20.10.2026 09:00 gacha yopiq.
+
+6
+00:00:20,599 --> 00:00:23,999
+Tayyor.
+
