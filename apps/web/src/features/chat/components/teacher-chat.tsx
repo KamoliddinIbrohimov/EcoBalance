@@ -2,7 +2,7 @@
 
 import type { AiFileDto, InboxQuestionDto } from '@eco/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bot, CheckCheck, FileText, Loader2, MessageSquarePlus, Search, Send, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Bot, CheckCheck, Loader2, MessageSquarePlus, Search, Send, Sparkles, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { AgentChat } from '@/features/agent/agent-chat';
 import { errorText, questionsApi } from '@/features/assistant/api';
 import { Markdown } from '@/features/assistant/markdown';
 import { Button } from '@/shared/components/ui/button';
+import { FileCard } from '@/shared/components/ui/file-card';
 import { cn } from '@/shared/lib/cn';
 import { formatDateTime } from '@/shared/lib/format-date';
 
@@ -300,19 +301,7 @@ function FileList({ files, mine }: { files: AiFileDto[]; mine?: boolean }) {
             <img src={f.url} alt={f.name} className="max-h-48 rounded-lg border border-border object-cover" loading="lazy" />
           </a>
         ) : (
-          <a
-            key={f.id}
-            href={f.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs',
-              mine ? 'border-primary-foreground/30' : 'border-border bg-background',
-            )}
-          >
-            <FileText className="h-4 w-4" />
-            <span className="max-w-[180px] truncate">{f.name}</span>
-          </a>
+          <FileCard key={f.id} name={f.name} url={f.url} size={f.size} mime={f.mime} onPrimary={mine} />
         ),
       )}
     </div>

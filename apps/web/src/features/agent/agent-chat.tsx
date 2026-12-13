@@ -11,7 +11,6 @@ import {
   ImagePlus,
   Loader2,
   Paperclip,
-  Plus,
   Send,
   ShieldCheck,
   Smile,
@@ -23,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Markdown } from '@/features/assistant/markdown';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog';
+import { FileCard } from '@/shared/components/ui/file-card';
 import type { ApiError } from '@/shared/lib/api-client';
 import { cn } from '@/shared/lib/cn';
 import { downloadXlsx } from '@/shared/lib/xlsx-export';
@@ -321,7 +321,7 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
           continue;
         }
         const d = await agentApi.file(f);
-        const preview = d.kind === 'image' ? URL.createObjectURL(f) : undefined;
+        const preview = URL.createObjectURL(f);
         setDocs((prev) => [...prev, { ...d, preview }]);
       }
     } catch (e) {
@@ -343,7 +343,10 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
       content: message || (docs.every((d) => d.kind === 'image') ? '(rasm yuborildi)' : '(fayl yuborildi)'),
       tokens: 0,
       actions: [],
-      documents: docs.filter((d) => d.kind !== 'image').map((d) => d.name),
+      documents: docs.filter((d) => d.kind !== 'image' && !d.fileId).map((d) => d.name),
+      files: docs
+        .filter((d) => d.kind !== 'image' && d.fileId)
+        .map((d) => ({ name: d.name, url: d.preview ?? '', size: d.size ?? 0, mime: d.mime ?? '' })),
       images: docs.filter((d) => d.kind === 'image' && d.preview).map((d) => ({ name: d.name, url: d.preview! })),
       createdAt: now,
     };
@@ -357,7 +360,9 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
         message,
         conversationId,
         documents: sentDocs.some((d) => d.kind !== 'image')
-          ? sentDocs.filter((d) => d.kind !== 'image').map((d) => ({ name: d.name, text: d.text }))
+          ? sentDocs
+              .filter((d) => d.kind !== 'image')
+              .map((d) => ({ name: d.name, text: d.text, fileId: d.fileId, size: d.size, mime: d.mime }))
           : undefined,
         images: sentDocs.some((d) => d.kind === 'image')
           ? sentDocs.filter((d) => d.kind === 'image' && d.imageId).map((d) => ({ name: d.name, id: d.imageId! }))
@@ -393,12 +398,6 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
     }
   };
 
-  const reset = () => {
-    setMessages([]);
-    setConversationId(null);
-    setErr(null);
-  };
-
   const tools = (
     <div className="flex shrink-0 items-center gap-1">
       <button
@@ -408,15 +407,6 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
         className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-secondary"
       >
         <BarChart3 className="h-4 w-4" /> <span className="hidden sm:inline">Token sarfi</span>
-      </button>
-      <button
-        type="button"
-        onClick={reset}
-        disabled={busy}
-        title="Yangi suhbat"
-        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-secondary disabled:opacity-50"
-      >
-        <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Yangi suhbat</span>
       </button>
     </div>
   );
@@ -469,6 +459,13 @@ export function AgentChat({ header }: { header: (tools: React.ReactNode) => Reac
                           className="max-h-60 w-full rounded-xl bg-background/20 object-cover"
                         />
                       </a>
+                    ))}
+                  </div>
+                ) : null}
+                {m.files?.length ? (
+                  <div className="mb-1.5 space-y-1.5">
+                    {m.files.map((f) => (
+                      <FileCard key={f.url || f.name} name={f.name} url={f.url} size={f.size} mime={f.mime} onPrimary={m.role === 'user'} />
                     ))}
                   </div>
                 ) : null}

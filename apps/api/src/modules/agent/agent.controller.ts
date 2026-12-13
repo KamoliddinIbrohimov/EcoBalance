@@ -15,7 +15,15 @@ const runSchema = z
     message: z.string().trim().max(20_000).default(''),
     conversationId: z.string().uuid().nullable().optional(),
     documents: z
-      .array(z.object({ name: z.string().trim().min(1).max(200), text: z.string().min(1).max(AGENT_DOC_MAX_CHARS) }))
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(200),
+          text: z.string().min(1).max(AGENT_DOC_MAX_CHARS),
+          fileId: z.string().uuid().optional(),
+          size: z.number().int().nonnegative().max(50 * 1024 * 1024).optional(),
+          mime: z.string().max(120).optional(),
+        }),
+      )
       .max(3)
       .optional(),
     images: z

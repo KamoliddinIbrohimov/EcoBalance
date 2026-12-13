@@ -3,7 +3,8 @@ import type { PrismaClient } from '@prisma/client';
 
 import type { Actor } from '../src/modules/auth/actor';
 import { AgentTools, type PendingCall, STUDENT_EMAIL_DOMAIN, type ToolOutcome } from '../src/modules/agent/agent-tools';
-import { htmlToMarkdown } from '../src/modules/agent/agent-documents';
+import { agentFileKey, htmlToMarkdown } from '../src/modules/agent/agent-documents';
+import { StorageService } from '../src/infra/storage.service';
 import { type Http, createApp, createUser, loginAdmin } from './app';
 
 describe('talaba ko‘rinishi va AI agent asboblari', () => {
@@ -163,6 +164,27 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
 
     const student: Actor = { id: teacher.id, email: teacher.email, role: 'STUDENT', roles: ['STUDENT'] };
     expect((await call('get_lesson', { lessonId }, student)).isError).toBe(true);
+  });
+
+  it('agent: hujjatning asl fayli saqlanadi (chatda ochish uchun); statistika asboblari o‘qiydi', async () => {
+    const up = await http
+      .post('/api/v1/agent/files')
+      .set(as(teacher.token))
+      .attach('file', Buffer.from('Salom dunyo', 'utf8'), 'izoh.txt')
+      .expect(201);
+    expect(up.body.data).toMatchObject({ kind: 'document', text: 'Salom dunyo', size: 11, mime: 'text/plain; charset=utf-8' });
+    const stored = await app.get(StorageService).get(agentFileKey(teacher.id, up.body.data.fileId));
+    expect(stored.toString('utf8')).toBe('Salom dunyo');
+
+    const actor: Actor = { id: teacher.id, email: teacher.email, role: 'TEACHER', roles: ['TEACHER'] };
+    const st = await call('student_stats', { groupId }, actor);
+    expect(st.isError).toBeFalsy();
+    expect(JSON.parse(st.result)).toMatchObject({ group: { students: 1 }, students: [expect.objectContaining({ progress: 0 })] });
+    expect(st.action?.href).toBe(`/stats/groups/${groupId}`);
+    const all = await call('student_stats', {}, actor);
+    expect(JSON.parse(all.result)).toEqual(expect.arrayContaining([expect.objectContaining({ groupId, students: 1 })]));
+    const act = await call('recent_activity', { groupId }, actor);
+    expect(JSON.parse(act.result)).toMatchObject({ onlineNow: expect.any(Array), events: expect.any(Array) });
   });
 
   it('agent: yozuvchi asboblar ustoz tasdig‘isiz bajarilmaydi; tasdiq bir marta ishlaydi', async () => {

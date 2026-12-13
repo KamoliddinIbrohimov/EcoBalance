@@ -20,6 +20,17 @@ const PDF_MAX_IMAGES = 40;
 
 /** Agentga yuborilgan skrinshot kaliti (egasi bo'yicha ajratilgan). */
 export const agentImageKey = (ownerId: string, id: string) => `agent-img/${ownerId}/${id}.jpg`;
+/** Agentga yuborilgan asl hujjat (PDF, Word, Excel…) — chatda ochib ko'rish uchun. */
+export const agentFileKey = (ownerId: string, id: string) => `agent-file/${ownerId}/${id}`;
+const DOC_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  csv: 'text/csv; charset=utf-8',
+  txt: 'text/plain; charset=utf-8',
+  md: 'text/plain; charset=utf-8',
+  markdown: 'text/plain; charset=utf-8',
+};
 const IMAGE_RE = /\.(png|jpe?g|webp|gif)$/i;
 const SHEET_MAX_ROWS = 2000;
 
@@ -275,6 +286,10 @@ export interface AgentDocument {
   truncated: boolean;
   /** kind=image: saqlangan rasm ID'si. */
   imageId?: string;
+  /** kind=document: saqlangan asl fayl (chatda ochish uchun). */
+  fileId?: string;
+  size?: number;
+  mime?: string;
 }
 
 @Injectable()
@@ -326,7 +341,19 @@ export class AgentDocuments {
     }
     if (!text) throw new BadRequestException('Fayldan matn topilmadi');
     const truncated = text.length > AGENT_DOC_MAX_CHARS;
-    return { name, kind: 'document', text: truncated ? text.slice(0, AGENT_DOC_MAX_CHARS) : text, images, truncated };
+    const mime = DOC_MIME[lower.split('.').pop() ?? ''] ?? 'application/octet-stream';
+    const fileId = randomUUID();
+    await this.storage.put(agentFileKey(ownerId, fileId), file.buffer, mime, 'private');
+    return {
+      name,
+      kind: 'document',
+      text: truncated ? text.slice(0, AGENT_DOC_MAX_CHARS) : text,
+      images,
+      truncated,
+      fileId,
+      size: file.size,
+      mime,
+    };
   }
 
   /** Dars nazariyasi uchun: Word yoki PDF → markdown, ichidagi rasmlar ochiq bucket'ga yuklanadi. */

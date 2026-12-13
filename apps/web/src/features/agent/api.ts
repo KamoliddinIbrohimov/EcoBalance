@@ -24,6 +24,8 @@ export interface AgentMessage {
   documents: string[];
   /** Ustoz yuborgan rasmlar (chatda rasm bo'lib ko'rinadi). */
   images?: Array<{ name: string; url: string }>;
+  /** Ustoz yuborgan hujjatlar (PDF, Word…) — Telegramdagidek ochiladigan kartochka. */
+  files?: Array<{ name: string; url: string; size: number; mime: string }>;
   /** Ustoz tasdig'ini kutayotgan amallar. */
   pending?: AgentPending[];
   createdAt: string;
@@ -37,6 +39,9 @@ export interface AgentDocument {
   images: number;
   truncated: boolean;
   imageId?: string;
+  fileId?: string;
+  size?: number;
+  mime?: string;
 }
 
 export interface AgentUsage {
@@ -58,7 +63,7 @@ export const agentApi = {
   async run(input: {
     message: string;
     conversationId: string | null;
-    documents?: Array<{ name: string; text: string }>;
+    documents?: Array<{ name: string; text: string; fileId?: string; size?: number; mime?: string }>;
     images?: Array<{ name: string; id: string }>;
   }) {
     const { data } = await apiClient.post<

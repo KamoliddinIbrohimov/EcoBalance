@@ -8,7 +8,7 @@ import { type Actor, type ClientInfo, isStudent } from '../auth/actor';
 import { tashkentDayStart } from '../chatbot/assistant-rules';
 import { AI_MESSAGES, AiUnavailableError } from '../chatbot/ai-unavailable';
 import { AiService } from '../chatbot/ai.service';
-import { agentImageKey } from './agent-documents';
+import { agentFileKey, agentImageKey } from './agent-documents';
 import { type AgentAction, AGENT_TOOLS, AgentTools, type PendingCall, type ToolContext } from './agent-tools';
 
 /** O'qituvchi uchun kunlik AI so'rovlari (yordamchi bilan umumiy). */
@@ -65,6 +65,9 @@ export function cleanReply(text: string): string {
 interface AgentDocInput {
   name: string;
   text: string;
+  fileId?: string;
+  size?: number;
+  mime?: string;
 }
 
 interface AgentImageInput {
@@ -86,6 +89,8 @@ interface StoredMeta {
   documents?: string[];
   /** Ustoz yuborgan rasmlar (keyingi xabarlarda ham darsga qo'yish mumkin bo'lishi uchun). */
   images?: Array<{ name: string; id: string }>;
+  /** Ustoz yuborgan asl hujjatlar (chatda fayl kartochkasi bo'lib ochiladi). */
+  files?: Array<{ name: string; id: string; size: number; mime: string }>;
   pending?: PendingCall[];
 }
 
@@ -126,7 +131,15 @@ export class AgentService {
             url: await this.storage.viewUrl(agentImageKey(actor.id, im.id), im.name, 'image/jpeg').catch(() => null),
           })),
         );
-        const imageNames = new Set((meta.images ?? []).map((i) => i.name));
+        const files = await Promise.all(
+          (meta.files ?? []).map(async (f) => ({
+            name: f.name,
+            size: f.size,
+            mime: f.mime,
+            url: await this.storage.viewUrl(agentFileKey(actor.id, f.id), f.name, f.mime).catch(() => null),
+          })),
+        );
+        const imageNames = new Set([...(meta.images ?? []).map((i) => i.name), ...(meta.files ?? []).map((f) => f.name)]);
         return {
           id: r.id,
           role: r.role === 'USER' ? 'user' : 'assistant',
@@ -135,6 +148,7 @@ export class AgentService {
           actions: meta.actions ?? [],
           documents: (meta.documents ?? []).filter((d) => !imageNames.has(d)),
           images: images.filter((i): i is { name: string; url: string } => !!i.url),
+          files: files.filter((f): f is { name: string; size: number; mime: string; url: string } => !!f.url),
           pending: (meta.pending ?? []).map((p) => ({ summary: p.preview, details: p.details })),
           createdAt: r.createdAt.toISOString(),
         };
@@ -267,6 +281,13 @@ export class AgentService {
             ? ({
                 documents: [...docs.map((d) => d.name), ...imgs.map((i) => i.name)],
                 ...(imgs.length ? { images: imgs.map((i) => ({ name: i.name, id: i.id })) } : {}),
+                ...(docs.some((d) => d.fileId)
+                  ? {
+                      files: docs
+                        .filter((d) => d.fileId)
+                        .map((d) => ({ name: d.name, id: d.fileId!, size: d.size ?? 0, mime: d.mime ?? 'application/octet-stream' })),
+                    }
+                  : {}),
               } as Prisma.InputJsonValue)
             : undefined,
         createdAt: now,
