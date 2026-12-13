@@ -807,12 +807,15 @@
 /* ---------- Ustozlar ---------- */
 .teachers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
   gap: 22px;
 }
+/* Gorizontal karta: chapda kichik rasm, yonida ism, lavozim va ma'lumot. */
 .teacher {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
   border-radius: 24px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -862,7 +865,11 @@
 }
 .teacherPhoto {
   position: relative;
-  aspect-ratio: 4 / 3.4;
+  flex: none;
+  width: 132px;
+  aspect-ratio: 3 / 4;
+  border-radius: 18px;
+  overflow: hidden;
   background: linear-gradient(160deg, var(--green-soft), var(--sky));
   display: grid;
   place-items: center;
@@ -877,12 +884,26 @@
   object-position: center 25%;
 }
 .teacherPhoto svg {
-  width: 96px;
-  height: 96px;
+  width: 56px;
+  height: 56px;
   opacity: 0.6;
 }
 .teacherInfo {
-  padding: 18px 22px 22px;
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .teacher {
+    gap: 14px;
+    padding: 14px;
+  }
+  .teacherPhoto {
+    width: 92px;
+    border-radius: 14px;
+  }
+  .teacherInfo h3 {
+    font-size: 18px;
+  }
 }
 .teacherInfo h3 {
   margin: 0;

@@ -4,7 +4,12 @@ import { getRequestConfig } from 'next-intl/server';
 export const LOCALES = ['uz', 'ru', 'en'] as const;
 export type AppLocale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: AppLocale = 'uz';
-export const LOCALE_COOKIE = 'eco-locale';
+/**
+ * Tanlangan til faqat brauzer seansi davomida saqlanadi (Max-Age yo'q) — saytga
+ * qayta kirganda doim o'zbekcha. Nomi 'eco-locale'dan o'zgartirilgan: eski 1 yillik
+ * cookie'lar e'tiborga olinmaydi.
+ */
+export const LOCALE_COOKIE = 'eco-lang';
 
 export default getRequestConfig(async () => {
   const jar = await cookies();

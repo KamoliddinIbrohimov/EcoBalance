@@ -1,4 +1,6 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
+
+import { optimizedImage, optimizedSrcSet } from '@/shared/lib/optimized-image';
 
 /**
  * AI javoblari va dars matnlari uchun kichik, xavfsiz markdown: sarlavha, ro'yxat,
@@ -187,8 +189,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             );
           case 'img':
             return (
-              // eslint-disable-next-line @next/next/no-img-element -- markdown ichidagi tashqi/statik rasm
-              <img key={k} src={b.src} alt={b.alt} loading="lazy" className="md-img" />
+              <MdImage key={k} src={b.src} alt={b.alt} />
             );
           case 'hr':
             return <hr key={k} />;
@@ -206,5 +207,23 @@ export function Markdown({ source, className }: { source: string; className?: st
         }
       })}
     </div>
+  );
+}
+
+/** Matndagi rasm: WebP, ekranga mos o'lcham; optimizator xato bersa — asl rasm. */
+function MdImage({ src, alt }: { src: string; alt: string }) {
+  const [raw, setRaw] = useState(false);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- markdown ichidagi tashqi/statik rasm
+    <img
+      src={raw ? src : optimizedImage(src)}
+      srcSet={raw ? undefined : optimizedSrcSet(src)}
+      sizes="(max-width: 768px) 100vw, 640px"
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => setRaw(true)}
+      className="md-img"
+    />
   );
 }

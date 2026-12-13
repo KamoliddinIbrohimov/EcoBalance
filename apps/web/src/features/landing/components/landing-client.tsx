@@ -86,7 +86,8 @@ export function LangSwitch({ label }: { label: string }) {
   const current = useLocale();
   const pick = (loc: string) => {
     if (loc === current) return;
-    document.cookie = `eco-locale=${loc}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+    // Faqat seans davomida — qayta kirganda standart til (o'zbekcha).
+    document.cookie = `eco-lang=${loc}; Path=/; SameSite=Lax`;
     window.location.reload();
   };
   return (
@@ -260,8 +261,8 @@ export function TeachersSection() {
       ) : null}
       {!home ? (
         <div className={s.teachers}>
-          <div className={`${s.teacher} ${s.skel}`} style={{ minHeight: 360 }} />
-          <div className={`${s.teacher} ${s.skel}`} style={{ minHeight: 360 }} />
+          <div className={`${s.teacher} ${s.skel}`} style={{ minHeight: 180 }} />
+          <div className={`${s.teacher} ${s.skel}`} style={{ minHeight: 180 }} />
         </div>
       ) : null}
       {list.length > 0 ? (

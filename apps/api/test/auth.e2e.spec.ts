@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import sharp from 'sharp';
 
 import { type Http, createApp, createUser, loginAdmin, refreshCookie } from './app';
 import { ADMIN } from './env';
@@ -116,9 +117,18 @@ describe('auth', () => {
     const up = await http
       .post('/api/v1/auth/me/avatar')
       .set(auth)
-      .attach('file', Buffer.from('fake-png'), { filename: 'a.png', contentType: 'image/png' })
+      .attach('file', await sharp({ create: { width: 900, height: 700, channels: 3, background: '#4a7' } }).png().toBuffer(), {
+        filename: 'a.png',
+        contentType: 'image/png',
+      })
       .expect(201);
-    expect(up.body.data.avatarUrl).toMatch(/^http:\/\/assets\.test\/ecobalance-public\/avatars\//);
+    // WebP'ga o'tkaziladi
+    expect(up.body.data.avatarUrl).toMatch(/^http:\/\/assets\.test\/ecobalance-public\/avatars\/.+\.webp$/);
+    const broken = await http
+      .post('/api/v1/auth/me/avatar')
+      .set(auth)
+      .attach('file', Buffer.from('fake-png'), { filename: 'a.png', contentType: 'image/png' });
+    expect(broken.status).toBe(400);
 
     const bad = await http
       .post('/api/v1/auth/me/avatar')

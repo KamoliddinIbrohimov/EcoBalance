@@ -28,6 +28,7 @@ import { StorageService } from '../../infra/storage.service';
 import { type Actor, Client, type ClientInfo, CurrentActor, Roles } from '../auth/actor';
 import { LessonsService } from './lessons.service';
 import { MATERIAL_MAX_BYTES, MaterialsService } from './materials.service';
+import { toWebp } from '../../infra/image-optimize';
 
 /** Nazariya ichidagi rasm: 5 MB gacha, faqat jpg/png/webp/gif (SVG — XSS xavfi). */
 const LESSON_IMAGE_MAX = 5 * 1024 * 1024;
@@ -64,8 +65,14 @@ export class LessonsController {
     if (!file?.buffer?.length) throw new BadRequestException('Rasm tanlanmagan');
     const ext = IMAGE_SIGNATURES.find(([, ok]) => ok(file.buffer))?.[0];
     if (!ext) throw new BadRequestException('Faqat JPG, PNG, WEBP yoki GIF rasm yuklash mumkin');
-    const key = `lesson-img/${randomUUID()}.${ext}`;
-    await this.storage.put(key, file.buffer, IMAGE_MIME[ext]!, 'public');
+    // GIF — animatsiya saqlansin; qolganlari WebP (1600px gacha) — sahifa tez ochiladi.
+    if (ext === 'gif') {
+      const key = `lesson-img/${randomUUID()}.gif`;
+      await this.storage.put(key, file.buffer, IMAGE_MIME.gif!, 'public');
+      return { url: this.storage.publicUrl(key) };
+    }
+    const key = `lesson-img/${randomUUID()}.webp`;
+    await this.storage.put(key, await toWebp(file.buffer, { maxWidth: 1600 }), 'image/webp', 'public');
     return { url: this.storage.publicUrl(key) };
   }
 

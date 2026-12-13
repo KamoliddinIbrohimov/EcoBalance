@@ -23,6 +23,7 @@ import { StorageService } from '../../infra/storage.service';
 import type { ClientInfo } from './actor';
 import { PasswordService } from './password.service';
 import { type TokenPair, TokenService } from './token.service';
+import { toWebp } from '../../infra/image-optimize';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 const AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -148,8 +149,11 @@ export class AuthService {
       throw new BadRequestException('Rasm JPG, PNG, WEBP yoki GIF bo‘lishi kerak');
     }
     await this.dropAvatarFile(userId);
-    const key = `avatars/${userId}/${randomBytes(8).toString('hex')}.${file.mimetype.split('/')[1]}`;
-    await this.storage.put(key, file.buffer, file.mimetype, 'public');
+    // Avatar kichik doirada ko'rinadi — 512px WebP yetarli (GIF animatsiyasi saqlanadi).
+    const gif = file.mimetype === 'image/gif';
+    const key = `avatars/${userId}/${randomBytes(8).toString('hex')}.${gif ? 'gif' : 'webp'}`;
+    const body = gif ? file.buffer : await toWebp(file.buffer, { maxWidth: 512, square: true, quality: 82 });
+    await this.storage.put(key, body, gif ? file.mimetype : 'image/webp', 'public');
     await this.prisma.user.update({
       where: { id: userId },
       data: { avatarUrl: this.storage.publicUrl(key) },

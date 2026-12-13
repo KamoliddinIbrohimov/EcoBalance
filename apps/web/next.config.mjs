@@ -38,6 +38,8 @@ const nextConfig = {
       { protocol: 'http', hostname: 'localhost' },
       { protocol: 'http', hostname: 'minio' },
       { protocol: 'https', hostname: '**.eco-balance.uz' },
+      // Public bucket (yuklangan mavzu rasmlari, o'qituvchi suratlari)
+      { protocol: 'https', hostname: 'pedresearch-lab.uz', pathname: '/ecobalance-public/**' },
     ],
   },
   async rewrites() {

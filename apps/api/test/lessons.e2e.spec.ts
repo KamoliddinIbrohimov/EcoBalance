@@ -301,6 +301,20 @@ describe('lessons', () => {
       expect((await prisma.lessonMaterial.findUniqueOrThrow({ where: { id: img.body.data.id } })).contentText).toBeNull();
     });
 
+    it('mavzu matni rasmi WebP (1600px gacha) bo‘lib saqlanadi, GIF — o‘zgarishsiz', async () => {
+      const sharp = (await import('sharp')).default;
+      const jpg = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: '#2d6a4f' } }).jpeg({ quality: 95 }).toBuffer();
+      const res = await http.post('/api/v1/lessons/images').set(as(teacherA)).attach('file', jpg, { filename: 'katta.jpg', contentType: 'image/jpeg' }).expect(201);
+      expect(res.body.data.url).toMatch(/\/lesson-img\/[0-9a-f-]+\.webp$/);
+      const key = res.body.data.url.split('/ecobalance-public/')[1] as string;
+      const meta = await sharp(storage.files.get(key)!).metadata();
+      expect(meta).toMatchObject({ format: 'webp', width: 1600 });
+      const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+      const g = await http.post('/api/v1/lessons/images').set(as(teacherA)).attach('file', gif, { filename: 'a.gif', contentType: 'image/gif' }).expect(201);
+      expect(g.body.data.url).toMatch(/\.gif$/);
+      await http.post('/api/v1/lessons/images').set(as(student)).attach('file', jpg, { filename: 'a.jpg', contentType: 'image/jpeg' }).expect(403);
+    });
+
     it('yuklash validatsiyasi va huquqlar', async () => {
       const file = { filename: 'a.txt', contentType: 'text/plain' };
       await http.post(`/api/v1/lessons/${lessonId}/materials`).set(as(teacherA)).expect(400);

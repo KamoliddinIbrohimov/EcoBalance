@@ -12,7 +12,7 @@ import {
 } from '@/shared/components/ui/select';
 
 type AppLocale = 'uz' | 'ru' | 'en';
-const LOCALE_COOKIE = 'eco-locale';
+const LOCALE_COOKIE = 'eco-lang';
 
 const OPTIONS: Array<{ value: AppLocale; label: string; short: string }> = [
   { value: 'uz', label: 'O‘zbekcha', short: 'UZ' },
@@ -27,9 +27,8 @@ export function LanguageSwitcher() {
   const onChange = (v: string) => {
     const next = v as AppLocale;
     setValue(next);
-    // 1 yil davomida saqlanadigan cookie
-    const oneYear = 60 * 60 * 24 * 365;
-    document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=${oneYear}; SameSite=Lax`;
+    // Faqat seans davomida — saytga qayta kirganda standart til (o'zbekcha).
+    document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; SameSite=Lax`;
     // Full reload — server-side yangi til bilan sahifa qayta yuklanadi.
     window.location.reload();
   };

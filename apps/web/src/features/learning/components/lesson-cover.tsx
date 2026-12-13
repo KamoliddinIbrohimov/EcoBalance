@@ -4,6 +4,7 @@ import { Leaf, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { optimizedImage } from '@/shared/lib/optimized-image';
 
 interface LessonCoverProps {
   /** Nazariyadagi birinchi rasm (API `coverUrl`); null — zaxira muqova. */
@@ -19,7 +20,8 @@ interface LessonCoverProps {
 /** `/lesson-img/x.jpg` → kartaga mos kichik nusxa `/lesson-img/thumbs/x.webp` (640×360). */
 export function coverThumb(url: string): string {
   const m = /^\/lesson-img\/([^/?#]+)\.(?:jpe?g|png|webp|svg)$/i.exec(url);
-  return m ? `/lesson-img/thumbs/${m[1]}.webp` : url;
+  // Tayyor kichik nusxa bo'lmasa (yuklangan rasm) — optimizatordan 640px WebP.
+  return m ? `/lesson-img/thumbs/${m[1]}.webp` : optimizedImage(url, 640);
 }
 
 /**
