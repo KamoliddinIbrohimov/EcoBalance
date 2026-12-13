@@ -4,6 +4,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { Actor } from '../src/modules/auth/actor';
 import { AgentTools, type PendingCall, STUDENT_EMAIL_DOMAIN, type ToolOutcome } from '../src/modules/agent/agent-tools';
 import { agentFileKey, htmlToMarkdown } from '../src/modules/agent/agent-documents';
+import { CHAT_VISIBLE } from '../src/modules/agent/agent.service';
 import { StorageService } from '../src/infra/storage.service';
 import { type Http, createApp, createUser, loginAdmin } from './app';
 
@@ -164,6 +165,30 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
 
     const student: Actor = { id: teacher.id, email: teacher.email, role: 'STUDENT', roles: ['STUDENT'] };
     expect((await call('get_lesson', { lessonId }, student)).isError).toBe(true);
+  });
+
+  it('agent chati uzun bo‘lsa oxirgi xabarlar ko‘rinadi (eng yangisi pastda)', async () => {
+    const t0 = Date.now() - 3_600_000;
+    const total = CHAT_VISIBLE + 5;
+    await prisma.aiConversation.create({
+      data: {
+        userId: otherTeacher.id,
+        kind: 'AGENT',
+        title: 'Uzun suhbat',
+        messages: {
+          create: Array.from({ length: total }, (_, i) => ({
+            role: i % 2 ? 'ASSISTANT' : 'USER',
+            content: `xabar ${i}`,
+            createdAt: new Date(t0 + i * 1000),
+          })),
+        },
+      },
+    });
+    const res = await http.get('/api/v1/agent').set(as(otherTeacher.token)).expect(200);
+    const msgs = res.body.data.messages as Array<{ content: string }>;
+    expect(msgs).toHaveLength(CHAT_VISIBLE);
+    expect(msgs[0]!.content).toBe(`xabar ${total - CHAT_VISIBLE}`);
+    expect(msgs.at(-1)!.content).toBe(`xabar ${total - 1}`);
   });
 
   it('agent: hujjatning asl fayli saqlanadi (chatda ochish uchun); statistika asboblari o‘qiydi', async () => {

@@ -62,6 +62,9 @@ export function cleanReply(text: string): string {
     .trim();
 }
 
+/** Chat oynasida ko'rsatiladigan oxirgi xabarlar soni. */
+export const CHAT_VISIBLE = 60;
+
 interface AgentDocInput {
   name: string;
   text: string;
@@ -114,12 +117,15 @@ export class AgentService {
       select: { id: true },
     });
     if (!conv) return { conversationId: null, messages: [] };
-    const rows = await this.prisma.aiMessage.findMany({
-      where: { conversationId: conv.id },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: 60,
-      select: { id: true, role: true, content: true, tokens: true, files: true, createdAt: true },
-    });
+    // Oxirgi 60 ta xabar (suhbat uzun bo'lsa eng yangilari ko'rinishi kerak), so'ng xronologik tartibda.
+    const rows = (
+      await this.prisma.aiMessage.findMany({
+        where: { conversationId: conv.id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: CHAT_VISIBLE,
+        select: { id: true, role: true, content: true, tokens: true, files: true, createdAt: true },
+      })
+    ).reverse();
     return {
       conversationId: conv.id,
       messages: await Promise.all(rows.map(async (r) => {
