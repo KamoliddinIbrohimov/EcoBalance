@@ -27,6 +27,13 @@ export class StatsController {
     return this.stats.group(id, actor);
   }
 
+  /** Baholar jurnali: talabalar × mavzular (foiz va 5 ballik baho). */
+  @Get('groups/:id/gradebook')
+  @Roles('TEACHER')
+  gradebook(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {
+    return this.stats.gradebook(id, actor);
+  }
+
   @Get('groups/:id/students')
   @Roles('TEACHER')
   groupStudents(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: Actor) {

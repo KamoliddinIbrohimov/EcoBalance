@@ -462,6 +462,41 @@ describe('learning', () => {
       await http.get(`/api/v1/stats/activity?groupId=${groupA}&days=0`).set(as(teacherA)).expect(422);
     });
 
+    it('baholar jurnali — mavzu bo‘yicha foiz va 5 ballik baho; talabaga — yo‘q', async () => {
+      await http.get(`/api/v1/stats/groups/${groupA}/gradebook`).set(as(studentA1)).expect(403);
+      // mavzu topshirig'i: A1 topshiradi → o'qituvchi baholaydi
+      const task = await createAssignment(teacherA, { lessonId: lesson1, titleUz: 'Jurnal uchun', maxScore: 50 });
+      const sub = await http.post(`/api/v1/assignments/${task.id}/submissions`).set(as(studentA1)).send({ textUz: 'javob' }).expect(201);
+      await http.patch(`/api/v1/assignments/submissions/${sub.body.data.id}/grade`).set(as(teacherA)).send({ score: 40 }).expect(200);
+      const res = await http.get(`/api/v1/stats/groups/${groupA}/gradebook`).set(as(teacherA)).expect(200);
+      const gb = res.body.data as {
+        groupName: string;
+        lessons: Array<{ id: string; tasks: number }>;
+        students: Array<{
+          id: string;
+          averagePercent: number | null;
+          mark: number | null;
+          cells: Record<string, { percent: number | null; taskPercent: number | null; tasksSubmitted: number; tasksGraded: number }>;
+        }>;
+      };
+      expect(gb.groupName).toBe('A guruh');
+      expect(gb.students).toHaveLength(2);
+      // topshirig'i bor mavzu jurnalda
+      const l1 = gb.lessons.find((l) => l.id === lesson1);
+      expect(l1?.tasks).toBeGreaterThan(0);
+      const a1 = gb.students.find((s) => s.id === studentA1.id)!;
+      expect(a1.cells[lesson1]!.tasksSubmitted).toBeGreaterThan(0);
+      // baholangan topshiriq bo'lsa — foiz bor va baho foizga mos
+      const scored = Object.values(a1.cells).filter((c) => c.tasksGraded > 0);
+      expect(scored.length).toBeGreaterThan(0);
+      for (const c of scored) expect(c.taskPercent).toEqual(expect.any(Number));
+      expect(a1.averagePercent).toEqual(expect.any(Number));
+      const p = a1.averagePercent!;
+      expect(a1.mark).toBe(p >= 86 ? 5 : p >= 71 ? 4 : p >= 56 ? 3 : 2);
+      // boshqa o'qituvchi ham ko'radi (guruh statistikasi bilan bir xil qoida)
+      await http.get(`/api/v1/stats/groups/${groupA}/gradebook`).set(as(teacherB)).expect(200);
+    });
+
     it('talaba overview va timeline — o‘zi yoki o‘qituvchi; boshqa talaba — yo‘q', async () => {
       const own = await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(studentA1)).expect(200);
       expect(own.body.data).toMatchObject({ studentId: studentA1.id, totalStudyTimeSec: 30, weeklyActivity: expect.any(Object) });

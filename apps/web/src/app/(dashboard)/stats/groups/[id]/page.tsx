@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ChevronRight, Clock, Loader2, Users } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, ChevronRight, Clock, Loader2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -65,18 +65,26 @@ export default function GroupStudentsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
-          <Users className="h-6 w-6" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+            <Users className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Guruh talabalari jadvali
+            </h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {data.length} talaba — progress, o&apos;qish vaqti, kechikkan topshiriqlar va xavf belgisi.
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Guruh talabalari jadvali
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {data.length} talaba — progress, o&apos;qish vaqti, kechikkan topshiriqlar va xavf belgisi.
-          </p>
-        </div>
+        <Link
+          href={`/stats/groups/${id}/gradebook`}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          <BookOpenCheck className="h-4 w-4" /> Baholar jurnali
+        </Link>
       </div>
 
       <Card className="p-0">

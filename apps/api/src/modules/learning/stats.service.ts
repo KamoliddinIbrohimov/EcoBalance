@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { GroupStatsDto, StudentActivityDto, StudentActivityItemDto, StudentStatsDto } from '@eco/shared';
+import {
+  type GradebookDto,
+  type GradeCellDto,
+  type GroupStatsDto,
+  percentToMark,
+  type StudentActivityDto,
+  type StudentActivityItemDto,
+  type StudentStatsDto,
+} from '@eco/shared';
 import { z } from 'zod';
 
 import { PrismaService } from '../../infra/prisma.service';
@@ -267,6 +275,110 @@ export class StatsService {
         return st && u.lastSeenAt ? [{ ...st, lastSeenAt: u.lastSeenAt.toISOString() }] : [];
       }),
       items: items.slice(0, q.limit),
+    };
+  }
+
+  /**
+   * Baholar jurnali: guruh talabalari × baholanadigan mavzular (topshirig'i yoki testi bor).
+   * Mavzu bahosi — baholangan topshiriqlar o'rtacha foizi va testning oxirgi urinishi o'rtachasi.
+   */
+  async gradebook(groupId: string, actor: Actor): Promise<GradebookDto> {
+    await this.access.managedGroup(groupId, actor);
+    const [group, members, lessons] = await Promise.all([
+      this.prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { nameUz: true } }),
+      this.prisma.groupMember.findMany({
+        where: { groupId },
+        select: { student: { select: { id: true, firstName: true, lastName: true, email: true } } },
+      }),
+      this.prisma.lesson.findMany({
+        where: STUDENT_LESSON_WHERE,
+        orderBy: { orderIndex: 'asc' },
+        select: { id: true, orderIndex: true, titleUz: true },
+      }),
+    ]);
+    const lessonIds = lessons.map((l) => l.id);
+    const ids = members.map((m) => m.student.id);
+    const [assignments, quizzes] = await Promise.all([
+      this.prisma.assignment.findMany({
+        where: { lessonId: { in: lessonIds }, kind: { not: 'QUESTIONNAIRE' }, OR: [{ groupId }, { groupId: null }] },
+        select: { id: true, lessonId: true, maxScore: true },
+      }),
+      this.prisma.quiz.findMany({ where: { lessonId: { in: lessonIds }, isPublished: true }, select: { id: true, lessonId: true } }),
+    ]);
+    const [subs, quizSubs] = await Promise.all([
+      ids.length && assignments.length
+        ? this.prisma.assignmentSubmission.findMany({
+            where: { studentId: { in: ids }, assignmentId: { in: assignments.map((a) => a.id) } },
+            select: { studentId: true, assignmentId: true, score: true, status: true },
+          })
+        : [],
+      ids.length && quizzes.length
+        ? this.prisma.quizSubmission.findMany({
+            where: { userId: { in: ids }, quizId: { in: quizzes.map((q) => q.id) }, status: 'SUBMITTED' },
+            orderBy: { submittedAt: 'desc' },
+            select: { userId: true, quizId: true, scorePercent: true },
+          })
+        : [],
+    ]);
+
+    const tasksBy = new Map<string, typeof assignments>();
+    for (const a of assignments) tasksBy.set(a.lessonId!, [...(tasksBy.get(a.lessonId!) ?? []), a]);
+    const quizzesBy = new Map<string, string[]>();
+    for (const q of quizzes) quizzesBy.set(q.lessonId!, [...(quizzesBy.get(q.lessonId!) ?? []), q.id]);
+    const graded = lessons.filter((l) => tasksBy.has(l.id) || quizzesBy.has(l.id));
+    const subKey = (st: string, a: string) => `${st}:${a}`;
+    const subMap = new Map(subs.map((x) => [subKey(x.studentId, x.assignmentId), x]));
+    const quizMap = new Map<string, number | null>();
+    for (const q of quizSubs) if (!quizMap.has(subKey(q.userId, q.quizId))) quizMap.set(subKey(q.userId, q.quizId), q.scorePercent);
+
+    const students = members
+      .map(({ student }) => {
+        const cells: Record<string, GradeCellDto> = {};
+        let pendingTasks = 0;
+        for (const l of graded) {
+          const tasks = tasksBy.get(l.id) ?? [];
+          const mine = tasks.map((a) => ({ a, s: subMap.get(subKey(student.id, a.id)) }));
+          const scored = mine.filter((x) => x.s && x.s.score !== null && x.s.status === 'GRADED');
+          pendingTasks += mine.filter((x) => x.s?.status === 'SUBMITTED').length;
+          const taskPercent = avg(scored.map((x) => (x.a.maxScore > 0 ? ((x.s!.score ?? 0) / x.a.maxScore) * 100 : 0)));
+          const quizScores = (quizzesBy.get(l.id) ?? []).flatMap((q) => {
+            const v = quizMap.get(subKey(student.id, q));
+            return v === undefined || v === null ? [] : [v];
+          });
+          const quizPercent = avg(quizScores);
+          cells[l.id] = {
+            percent: avg([taskPercent, quizPercent].filter((v): v is number => v !== null)),
+            taskPercent,
+            quizPercent,
+            tasksTotal: tasks.length,
+            tasksSubmitted: mine.filter((x) => x.s).length,
+            tasksGraded: scored.length,
+          };
+        }
+        const averagePercent = avg(Object.values(cells).flatMap((c) => (c.percent === null ? [] : [c.percent])));
+        return {
+          id: student.id,
+          fullName: `${student.lastName} ${student.firstName}`.trim(),
+          email: student.email,
+          cells,
+          averagePercent,
+          mark: percentToMark(averagePercent),
+          pendingTasks,
+        };
+      })
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, 'uz'));
+
+    return {
+      groupId,
+      groupName: group.nameUz,
+      lessons: graded.map((l) => ({
+        id: l.id,
+        orderIndex: l.orderIndex,
+        title: l.titleUz,
+        tasks: tasksBy.get(l.id)?.length ?? 0,
+        hasQuiz: quizzesBy.has(l.id),
+      })),
+      students,
     };
   }
 

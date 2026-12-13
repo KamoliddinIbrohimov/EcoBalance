@@ -322,3 +322,43 @@ export interface StudentActivityDto {
   online: Array<ActivityStudentDto & { lastSeenAt: string }>;
   items: StudentActivityItemDto[];
 }
+
+/** Baholar jurnali: guruh talabalari × mavzular. Foizlar 0..100, baho — 5 ballik (2..5). */
+export interface GradeCellDto {
+  /** Mavzu bahosi: baholangan topshiriqlar o'rtachasi va test natijasining o'rtachasi. */
+  percent: number | null;
+  taskPercent: number | null;
+  quizPercent: number | null;
+  tasksTotal: number;
+  tasksSubmitted: number;
+  tasksGraded: number;
+}
+export interface GradebookLessonDto {
+  id: string;
+  orderIndex: number;
+  title: string;
+  tasks: number;
+  hasQuiz: boolean;
+}
+export interface GradebookStudentDto {
+  id: string;
+  fullName: string;
+  email: string;
+  cells: Record<string, GradeCellDto>;
+  averagePercent: number | null;
+  mark: number | null;
+  /** Yuborilgan, lekin hali baholanmagan topshiriqlar. */
+  pendingTasks: number;
+}
+export interface GradebookDto {
+  groupId: string;
+  groupName: string;
+  lessons: GradebookLessonDto[];
+  students: GradebookStudentDto[];
+}
+
+/** 5 ballik baho (O'zbekiston ta'lim tizimidagi foiz chegaralari). */
+export function percentToMark(p: number | null): number | null {
+  if (p === null) return null;
+  return p >= 86 ? 5 : p >= 71 ? 4 : p >= 56 ? 3 : 2;
+}

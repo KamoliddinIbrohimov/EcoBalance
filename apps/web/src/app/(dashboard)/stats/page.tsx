@@ -116,12 +116,20 @@ function GroupStatCard({ group }: { group: GroupWithTeacherDto }) {
         ) : null}
 
         <div className="mt-auto flex items-center justify-between gap-2">
-          <Link
-            href={`/stats/groups/${group.id}`}
-            className="text-xs font-medium text-primary hover:underline"
-          >
-            Talabalar jadvali →
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              href={`/stats/groups/${group.id}`}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Talabalar jadvali →
+            </Link>
+            <Link
+              href={`/stats/groups/${group.id}/gradebook`}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Baholar jurnali →
+            </Link>
+          </div>
           <Link
             href="/groups"
             className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
