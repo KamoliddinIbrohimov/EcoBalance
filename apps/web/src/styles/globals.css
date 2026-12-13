@@ -144,6 +144,37 @@
   html {
     @apply scroll-smooth;
   }
+
+  /*
+   * Butun ilova bo'ylab scrollbar — ingichka, mavzu rangida (yorug'/qorong'i), track shaffof.
+   * Standart xossalar (Chromium 121+, Firefox) + WebKit zaxirasi (Safari).
+   * .eco-scroll (utilities) bundan ustun — u yerda thumb faqat hover'da ko'rinadi.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+  }
+  *:hover {
+    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.35);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.55);
+    background-clip: padding-box;
+  }
 }
 
 @layer components {

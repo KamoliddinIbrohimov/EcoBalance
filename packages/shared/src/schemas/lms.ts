@@ -300,3 +300,25 @@ export const groupStatsSchema = z.object({
   pendingSubmissions: z.number().int().nonnegative(),
 });
 export type GroupStatsDto = z.infer<typeof groupStatsSchema>;
+
+/** Statistika: talabalarning so'nggi faolligi (kim kirdi, nima bajardi) va hozir onlayn talabalar. */
+export type StudentActivityType = 'login' | 'lesson' | 'assignment' | 'quiz' | 'question';
+export interface ActivityStudentDto {
+  id: string;
+  fullName: string;
+  group: string | null;
+}
+export interface StudentActivityItemDto {
+  type: StudentActivityType;
+  at: string;
+  student: ActivityStudentDto;
+  /** Mavzu / topshiriq / test nomi. */
+  title: string | null;
+  /** Qo'shimcha: test natijasi, «kechikkan» va h.k. */
+  detail: string | null;
+  href: string | null;
+}
+export interface StudentActivityDto {
+  online: Array<ActivityStudentDto & { lastSeenAt: string }>;
+  items: StudentActivityItemDto[];
+}

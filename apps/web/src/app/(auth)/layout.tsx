@@ -33,7 +33,7 @@ const TOPO_B = contours(80, 560, 7, 4.1);
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations('landing.hero');
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
       {/* Brand side: kunduzgi — yashil, tungi — to'q o'rmon rangi */}
       <div className={`${s.panel} hidden lg:flex lg:flex-col lg:justify-between lg:p-12`}>
         <svg className={s.topo} viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -80,12 +80,13 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
       </div>
 
       {/* Form side */}
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen min-w-0 flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3 sm:px-6 lg:justify-end lg:border-b-0">
-          <Link href="/welcome" aria-label="Bosh sahifaga o‘tish" className="lg:hidden">
-            <Logo />
+          <Link href="/welcome" aria-label="Bosh sahifaga o‘tish" className="min-w-0 lg:hidden">
+            {/* telefonda (tor ekranda) shior sig'maydi — sarlavha gorizontal toshmasin */}
+            <Logo taglineClassName="hidden min-[440px]:block" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher />
             <ThemeToggle />
           </div>

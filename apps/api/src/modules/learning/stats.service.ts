@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { GroupStatsDto, StudentStatsDto } from '@eco/shared';
+import { Prisma } from '@prisma/client';
+import type { GroupStatsDto, StudentActivityDto, StudentActivityItemDto, StudentStatsDto } from '@eco/shared';
 import { z } from 'zod';
 
 import { PrismaService } from '../../infra/prisma.service';
@@ -13,6 +14,17 @@ export const timelineQuerySchema = z.object({
   to: z.coerce.date().optional(),
 });
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>;
+
+export const activityQuerySchema = z.object({
+  groupId: z.string().uuid().optional(),
+  studentId: z.string().uuid().optional(),
+  days: z.coerce.number().int().min(1).max(30).default(7),
+  limit: z.coerce.number().int().min(5).max(100).default(40),
+});
+export type ActivityQuery = z.infer<typeof activityQuerySchema>;
+
+/** Shu vaqt ichida panelda faol bo'lgan talaba — onlayn. */
+const ONLINE_MS = 3 * 60 * 1000;
 
 const DAY = 86_400_000;
 const avg = (xs: number[]) => (xs.length === 0 ? null : Math.round(xs.reduce((s, x) => s + x, 0) / xs.length));
@@ -102,6 +114,160 @@ export class StatsService {
         risks: o.risks,
       };
     });
+  }
+
+  /**
+   * So'nggi faollik: kim kirdi, qaysi mavzuni tugatdi, topshiriq yubordi, test yechdi, ustozga yozdi;
+   * hozir onlayn talabalar. Har manbadan `limit` tadan olinib, vaqt bo'yicha birlashtiriladi.
+   */
+  async activity(actor: Actor, q: ActivityQuery): Promise<StudentActivityDto> {
+    if (q.groupId) await this.access.managedGroup(q.groupId, actor);
+    const since = new Date(Date.now() - q.days * DAY);
+    const student: Prisma.UserWhereInput = {
+      isActive: true,
+      roles: { some: { role: { slug: 'STUDENT' } } },
+      ...(q.groupId ? { groupMembership: { groupId: q.groupId } } : {}),
+      ...(q.studentId ? { id: q.studentId } : {}),
+    };
+    const take = q.limit;
+    const [logins, lessons, subs, quizzes, questions, online] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where: { action: 'LOGIN', createdAt: { gte: since }, user: student },
+        orderBy: { createdAt: 'desc' },
+        take,
+        select: { userId: true, createdAt: true },
+      }),
+      this.prisma.studyEvent.findMany({
+        where: { type: 'LESSON_COMPLETE', at: { gte: since }, student },
+        orderBy: { at: 'desc' },
+        take,
+        select: { studentId: true, refId: true, at: true },
+      }),
+      this.prisma.assignmentSubmission.findMany({
+        where: { submittedAt: { gte: since }, student },
+        orderBy: { submittedAt: 'desc' },
+        take,
+        select: {
+          studentId: true,
+          submittedAt: true,
+          isLate: true,
+          status: true,
+          score: true,
+          assignment: { select: { titleUz: true, lessonId: true, maxScore: true } },
+        },
+      }),
+      this.prisma.quizSubmission.findMany({
+        where: { status: 'SUBMITTED', submittedAt: { gte: since }, user: student },
+        orderBy: { submittedAt: 'desc' },
+        take,
+        select: {
+          id: true,
+          userId: true,
+          quizId: true,
+          submittedAt: true,
+          scorePercent: true,
+          passed: true,
+          quiz: { select: { titleUz: true, lesson: { select: { orderIndex: true, titleUz: true } } } },
+        },
+      }),
+      this.prisma.question.findMany({
+        where: { createdAt: { gte: since }, NOT: { body: '' }, student },
+        orderBy: { createdAt: 'desc' },
+        take,
+        select: { studentId: true, createdAt: true, body: true },
+      }),
+      this.prisma.user.findMany({
+        where: { ...student, lastSeenAt: { gte: new Date(Date.now() - ONLINE_MS) } },
+        orderBy: { lastSeenAt: 'desc' },
+        select: { id: true, lastSeenAt: true },
+      }),
+    ]);
+
+    const lessonIds = [...new Set([...lessons.map((l) => l.refId), ...subs.map((x) => x.assignment.lessonId)].filter((x): x is string => !!x))];
+    const userIds = [
+      ...new Set([
+        ...logins.map((l) => l.userId!),
+        ...lessons.map((l) => l.studentId),
+        ...subs.map((x) => x.studentId),
+        ...quizzes.map((x) => x.userId),
+        ...questions.map((x) => x.studentId),
+        ...online.map((u) => u.id),
+      ]),
+    ];
+    const [lessonRows, users] = await Promise.all([
+      lessonIds.length
+        ? this.prisma.lesson.findMany({ where: { id: { in: lessonIds } }, select: { id: true, orderIndex: true, titleUz: true } })
+        : [],
+      userIds.length
+        ? this.prisma.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, firstName: true, lastName: true, groupMembership: { select: { group: { select: { nameUz: true } } } } },
+          })
+        : [],
+    ]);
+    const lessonName = new Map(lessonRows.map((l) => [l.id, `${l.orderIndex + 1}-mavzu · ${l.titleUz}`]));
+    const who = new Map(
+      users.map((u) => [u.id, { id: u.id, fullName: `${u.firstName} ${u.lastName}`.trim(), group: u.groupMembership?.group.nameUz ?? null }]),
+    );
+    const items: StudentActivityItemDto[] = [];
+    const push = (studentId: string | null, it: Omit<StudentActivityItemDto, 'student'>) => {
+      const st = studentId ? who.get(studentId) : undefined;
+      if (st) items.push({ ...it, student: st });
+    };
+    // Bir talabaning 30 daqiqa ichidagi qayta kirishlari bitta yozuv (ro'yxat yangidan eskiga).
+    const keptLogin = new Map<string, number>();
+    for (const l of logins) {
+      const t = l.createdAt.getTime();
+      const prev = keptLogin.get(l.userId!);
+      if (prev !== undefined && prev - t < 30 * 60 * 1000) continue;
+      keptLogin.set(l.userId!, t);
+      push(l.userId, { type: 'login', at: l.createdAt.toISOString(), title: null, detail: null, href: null });
+    }
+    for (const l of lessons) {
+      push(l.studentId, {
+        type: 'lesson',
+        at: l.at.toISOString(),
+        title: (l.refId && lessonName.get(l.refId)) ?? null,
+        detail: null,
+        href: l.refId ? `/learning/${l.refId}` : null,
+      });
+    }
+    for (const x of subs) {
+      const graded = x.status === 'GRADED' && x.score !== null ? `baholandi: ${x.score}/${x.assignment.maxScore}` : null;
+      push(x.studentId, {
+        type: 'assignment',
+        at: x.submittedAt.toISOString(),
+        title: x.assignment.titleUz,
+        detail: [x.isLate ? 'kechikkan' : null, graded ?? (x.status === 'SUBMITTED' ? 'tekshirilmagan' : null)].filter(Boolean).join(' · ') || null,
+        href: '/assignments',
+      });
+    }
+    for (const x of quizzes) {
+      push(x.userId, {
+        type: 'quiz',
+        at: x.submittedAt!.toISOString(),
+        title: x.quiz.lesson ? `${x.quiz.lesson.orderIndex + 1}-mavzu testi` : x.quiz.titleUz,
+        detail: x.scorePercent === null ? null : `${x.scorePercent}% · ${x.passed ? 'o‘tdi' : 'o‘tmadi'}`,
+        href: `/monitoring/tests/${x.quizId}/results/${x.id}`,
+      });
+    }
+    for (const x of questions) {
+      push(x.studentId, {
+        type: 'question',
+        at: x.createdAt.toISOString(),
+        title: x.body.replace(/\s+/g, ' ').slice(0, 80),
+        detail: null,
+        href: `/chat?student=${x.studentId}`,
+      });
+    }
+    items.sort((a, b) => b.at.localeCompare(a.at));
+    return {
+      online: online.flatMap((u) => {
+        const st = who.get(u.id);
+        return st && u.lastSeenAt ? [{ ...st, lastSeenAt: u.lastSeenAt.toISOString() }] : [];
+      }),
+      items: items.slice(0, q.limit),
+    };
   }
 
   private async memberIds(groupId: string) {

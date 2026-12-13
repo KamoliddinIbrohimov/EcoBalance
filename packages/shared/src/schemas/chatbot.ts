@@ -143,6 +143,20 @@ export const replyQuestionSchema = z.object({
 });
 export type ReplyQuestionInput = z.infer<typeof replyQuestionSchema>;
 
+/** Ustoz talabaga o'zi yozadi (savolsiz xabar) — talabaning «Ustozga savol» chatida chiqadi. */
+export const teacherMessageSchema = z.object({
+  studentId: z.string().uuid(),
+  text: z.string().trim().min(1, 'Xabar bo‘sh bo‘lmasligi kerak').max(QUESTION_BODY_MAX),
+});
+export type TeacherMessageInput = z.infer<typeof teacherMessageSchema>;
+
+export interface ChatStudentDto {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  group: string | null;
+}
+
 export const inboxQuerySchema = z.object({
   status: z.enum(['open', 'answered', 'all']).default('open'),
 });

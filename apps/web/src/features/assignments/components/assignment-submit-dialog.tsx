@@ -2,7 +2,7 @@
 
 import type { AssignmentDto } from '@eco/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, FileUp, Loader2, Play } from 'lucide-react';
+import { Clock, FileText, Loader2, Paperclip, Play, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { assignmentsApi } from '@/features/assignments/api/assignments-api';
@@ -18,6 +18,12 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Label } from '@/shared/components/ui/label';
 import { ApiError } from '@/shared/lib/api-client';
+import { cn } from '@/shared/lib/cn';
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const KIND_LABEL: Record<string, string> = { TASK: 'Topshiriq', TIMED: 'Vaqtli topshiriq', QUESTIONNAIRE: 'So‘rovnoma' };
+
+const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 interface Props {
   open: boolean;
@@ -30,6 +36,22 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [drag, setDrag] = useState(false);
+  const [fileErr, setFileErr] = useState<string | null>(null);
+
+  const pickFile = (f: File | undefined | null) => {
+    setFileErr(null);
+    if (!f) return;
+    if (f.size > MAX_FILE_BYTES) {
+      setFileErr(`«${f.name}» 10 MB dan katta — kichikroq fayl tanlang`);
+      return;
+    }
+    setFile(f);
+  };
+  const clearFile = () => {
+    setFile(null);
+    if (fileRef.current) fileRef.current.value = '';
+  };
 
   const { data: existing } = useQuery({
     queryKey: ['assignments', assignment.id, 'my-submission'],
@@ -41,22 +63,17 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
     if (open) {
       setText(existing?.textUz ?? '');
       setFile(null);
+      setFileErr(null);
       if (fileRef.current) fileRef.current.value = '';
     }
   }, [open, existing]);
 
-  const submitTextMut = useMutation({
-    mutationFn: () => assignmentsApi.submit(assignment.id, { textUz: text.trim() }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['assignments'] });
-      onOpenChange(false);
-    },
-  });
-
-  const submitFileMut = useMutation({
-    mutationFn: () => {
-      if (!file) throw new Error('Fayl tanlanmagan');
-      return assignmentsApi.submitFile(assignment.id, file);
+  // Matn va fayl bitta topshiriqqa birlashadi (server ikkalasini ham shu topshiriqqa yozadi) — bitta tugma.
+  const submitMut = useMutation({
+    mutationFn: async () => {
+      const body = text.trim();
+      if (body && body !== (existing?.textUz ?? '').trim()) await assignmentsApi.submit(assignment.id, { textUz: body });
+      if (file) await assignmentsApi.submitFile(assignment.id, file);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['assignments'] });
@@ -72,10 +89,10 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
   });
 
   const rootErr =
-    submitTextMut.error instanceof ApiError
-      ? submitTextMut.error.problem.title ?? 'Topshirib bo‘lmadi'
-      : submitFileMut.error instanceof ApiError
-        ? submitFileMut.error.problem.title ?? 'Fayl yuklanmadi'
+    submitMut.error instanceof ApiError
+      ? submitMut.error.problem.title ?? 'Topshirib bo‘lmadi'
+      : submitMut.error
+        ? 'Topshirib bo‘lmadi — internetni tekshirib, qayta urinib ko‘ring'
         : startMut.error instanceof ApiError
           ? startMut.error.problem.title ?? 'Urinishni boshlab bo‘lmadi'
           : null;
@@ -121,7 +138,7 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Badge variant="outline">{assignment.kind}</Badge>
+          <Badge variant="outline">{KIND_LABEL[assignment.kind] ?? assignment.kind}</Badge>
           {existing?.isLate ? <Badge variant="destructive">Kechikkan</Badge> : null}
           {isGraded ? (
             <Badge>Baholandi: {existing?.score}/{assignment.maxScore}</Badge>
@@ -170,7 +187,8 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
               <textarea
                 id="textUz"
                 rows={6}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                placeholder="Javobingizni shu yerga yozing…"
+                className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 disabled={isGraded}
@@ -178,23 +196,68 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
             </div>
 
             <div>
-              <Label htmlFor="file">Fayl (ixtiyoriy, max 10 MB)</Label>
+              <Label htmlFor="file">
+                Fayl <span className="font-normal text-muted-foreground">(ixtiyoriy, 10 MB gacha)</span>
+              </Label>
               <input
                 ref={fileRef}
                 id="file"
                 type="file"
-                className="mt-1 block w-full text-sm"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="sr-only"
+                onChange={(e) => pickFile(e.target.files?.[0])}
                 disabled={isGraded}
               />
               {file ? (
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Tanlangan: {file.name} ({Math.round(file.size / 1024)} KB)
+                <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">{file.name}</span>
+                    <span className="text-xs text-muted-foreground">{fileSize(file.size)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearFile}
+                    aria-label="Faylni olib tashlash"
+                    className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
-              ) : existing?.fileName ? (
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Mavjud: {existing.fileName}
-                </div>
+              ) : (
+                <label
+                  htmlFor="file"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!isGraded) setDrag(true);
+                  }}
+                  onDragLeave={() => setDrag(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDrag(false);
+                    if (!isGraded) pickFile(e.dataTransfer.files?.[0]);
+                  }}
+                  className={cn(
+                    'mt-1.5 flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed px-3 py-3 transition-colors',
+                    drag ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60 hover:bg-secondary/40',
+                    isGraded && 'pointer-events-none opacity-50',
+                  )}
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+                    <Upload className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm">
+                    <span className="font-medium text-foreground">Fayl tanlash</span>
+                    <span className="block text-xs text-muted-foreground">yoki shu yerga sudrab tashlang · rasm, PDF, Word</span>
+                  </span>
+                </label>
+              )}
+              {fileErr ? <p className="mt-1 text-xs font-medium text-destructive">{fileErr}</p> : null}
+              {!file && existing?.fileName ? (
+                <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Paperclip className="h-3 w-3" /> Yuborilgan: {existing.fileName}
+                </p>
               ) : null}
             </div>
           </div>
@@ -206,26 +269,11 @@ export function AssignmentSubmitDialog({ open, onOpenChange, assignment }: Props
           </Button>
           {!needsStart ? (
             <>
-              {file ? (
-                <Button
-                  onClick={() => submitFileMut.mutate()}
-                  disabled={submitFileMut.isPending || isGraded}
-                >
-                  {submitFileMut.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FileUp className="h-4 w-4" />
-                  )}
-                  Fayl bilan topshirish
-                </Button>
-              ) : null}
               <Button
-                onClick={() => submitTextMut.mutate()}
-                disabled={submitTextMut.isPending || isGraded || !text.trim()}
+                onClick={() => submitMut.mutate()}
+                disabled={submitMut.isPending || isGraded || (!text.trim() && !file)}
               >
-                {submitTextMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : null}
+                {submitMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {isReturned ? 'Qayta topshirish' : existing ? 'Yangilash' : 'Topshirish'}
               </Button>
             </>

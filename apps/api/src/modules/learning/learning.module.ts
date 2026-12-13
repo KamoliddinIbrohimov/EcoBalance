@@ -23,6 +23,6 @@ import { SubmissionsService } from './submissions.service';
     ProgressService,
     StatsService,
   ],
-  exports: [AssignmentsService],
+  exports: [AssignmentsService, StatsService],
 })
 export class LearningModule {}

@@ -1,17 +1,20 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 
 import { PrismaService } from '../../infra/prisma.service';
+import { StorageService } from '../../infra/storage.service';
 import { type Actor, type ClientInfo, isTeacher } from '../auth/actor';
 import { LessonsService } from '../lessons/lessons.service';
 import { GroupsService } from '../groups/groups.service';
 import { MembersService } from '../groups/members.service';
 import { AssignmentsService } from '../learning/assignments.service';
+import { StatsService } from '../learning/stats.service';
 import { QuestionsService } from '../quizzes/questions.service';
 import { QuizzesService } from '../quizzes/quizzes.service';
 import { UsersService } from '../users/users.service';
+import { agentImageKey } from './agent-documents';
 
 /* ---------------- kirish sxemalari (model chiqishi — ishonchsiz, har doim tekshiriladi) ---------------- */
 
@@ -57,10 +60,61 @@ const INPUTS = {
       .min(1)
       .max(60),
   }),
-  list_students: z.object({ groupId: z.string().uuid() }),
+  list_students: z.object({ groupId: z.string().uuid().optional() }),
+  student_stats: z.object({ groupId: z.string().uuid().optional() }),
+  recent_activity: z.object({ groupId: z.string().uuid().optional(), days: z.number().int().min(1).max(30).optional() }),
+  assign_students: z.object({
+    groupId: z.string().uuid(),
+    students: z.array(z.string().trim().min(2).max(200)).min(1).max(100),
+  }),
+  delete_lesson: z.object({ lessonId: z.string().uuid() }),
+  confirm_pending: z.object({}),
+  add_lesson_image: z.object({
+    lessonId: z.string().uuid(),
+    imageId: z.string().uuid(),
+    position: z.enum(['cover', 'end', 'after']),
+    after: z.string().trim().min(3).max(300).optional(),
+    caption: z.string().trim().max(200).optional(),
+  }),
+  lesson_section_link: z.object({
+    lessonId: z.string().uuid(),
+    section: z.enum(['nazariya', 'video', 'topshiriqlar', 'test']),
+  }),
 } as const;
 
+const SECTION_LABEL = { nazariya: 'Nazariya', video: 'Video', topshiriqlar: 'Topshiriqlar', test: 'Test' } as const;
+
 export type AgentToolName = keyof typeof INPUTS;
+
+/** Ma'lumot qo'shadigan, o'zgartiradigan yoki o'chiradigan asboblar — ustoz tasdig'isiz bajarilmaydi. */
+const WRITE_TOOLS = new Set<AgentToolName>([
+  'create_lesson',
+  'update_lesson',
+  'add_tasks',
+  'add_test',
+  'create_group',
+  'create_students',
+  'assign_students',
+  'delete_lesson',
+  'add_lesson_image',
+]);
+
+/** Tasdiq kutayotgan amal: kirishi serverda saqlanadi (model uni qayta yubormaydi — fayl matni ham yo'qolmaydi). */
+export interface PendingCall {
+  tool: AgentToolName;
+  input: unknown;
+  preview: string;
+  /** Kartochkada ochib ko'rsatiladigan tafsilot (test savollari, talabalar ro'yxati). */
+  details?: string[];
+}
+
+/** Bitta so'rov davomidagi tasdiq holati. */
+export interface ToolContext {
+  /** Shu so'rovda tasdiqqa qo'yilganlar. */
+  pending: PendingCall[];
+  /** Oldingi javobda tasdiq kutgan amallar (confirm_pending ularni bajaradi). */
+  confirmable: PendingCall[];
+}
 
 /** Modelga beriladigan asbob tavsiflari (JSON Schema). */
 export const AGENT_TOOLS: Array<{ name: AgentToolName; description: string; input_schema: Record<string, unknown> }> = [
@@ -231,8 +285,69 @@ export const AGENT_TOOLS: Array<{ name: AgentToolName; description: string; inpu
   },
   {
     name: 'list_students',
-    description: "Guruhdagi talabalar ro'yxati (ism, login).",
-    input_schema: { type: 'object', properties: { groupId: { type: 'string' } }, required: ['groupId'] },
+    description:
+      "Talabalar ro'yxati (ism, login, guruh). groupId berilsa — shu guruhdagilar; berilmasa — platformadagi barcha talabalar (guruhsizlari ham).",
+    input_schema: { type: 'object', properties: { groupId: { type: 'string' } } },
+  },
+  {
+    name: 'student_stats',
+    description:
+      "Statistika. groupId'siz — har guruh bo'yicha: talabalar soni, o'rtacha progress, o'rtacha test bali, tekshirilmagan topshiriqlar. groupId bilan — shu guruh talabalari: progress (%), test va topshiriq o'rtacha bali (%), o'qish vaqti, oxirgi faollik, muddati o'tgan topshiriqlar, xavf belgilari.",
+    input_schema: { type: 'object', properties: { groupId: { type: 'string' } } },
+  },
+  {
+    name: 'recent_activity',
+    description:
+      "Talabalarning so'nggi faolligi: kim kirdi, qaysi mavzuni tugatdi, topshiriq yubordi, test yechdi (natijasi bilan), ustozga savol yozdi; hozir onlayn talabalar. days — necha kunlik (standart 7), groupId — bitta guruh.",
+    input_schema: { type: 'object', properties: { groupId: { type: 'string' }, days: { type: 'integer' } } },
+  },
+  {
+    name: 'assign_students',
+    description:
+      "Platformada bor talabalarni guruhga biriktiradi; boshqa guruhda bo'lsa — shu guruhga ko'chiradi (talaba bir vaqtda bitta guruhda bo'ladi). students — login (email) yoki «Familiya Ism». Yangi akkaunt yaratmaydi: yangi talaba uchun create_students.",
+    input_schema: {
+      type: 'object',
+      properties: { groupId: { type: 'string' }, students: { type: 'array', items: { type: 'string' } } },
+      required: ['groupId', 'students'],
+    },
+  },
+  {
+    name: 'delete_lesson',
+    description:
+      "Darsni (mavzuni) o'chiradi: arxivga o'tkazadi, talabalarga ko'rinmay qoladi.",
+    input_schema: { type: 'object', properties: { lessonId: { type: 'string' } }, required: ['lessonId'] },
+  },
+  {
+    name: 'add_lesson_image',
+    description:
+      "Ustoz yuborgan rasmni (imageId — xabardagi «rasm:...» ID) mavzuga qo'yadi, matnni qayta yozmaydi. position: 'cover' — mavzu yuzi (muqova; nazariya boshiga qo'yiladi), 'end' — nazariya oxiriga, 'after' — nazariyadagi 'after' matni bor xatboshidan keyin. caption — rasm tagidagi qisqa izoh.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        lessonId: { type: 'string' },
+        imageId: { type: 'string' },
+        position: { type: 'string', enum: ['cover', 'end', 'after'] },
+        after: { type: 'string', description: "position='after' bo'lsa: nazariyadagi xatboshidan aynan bir parcha" },
+        caption: { type: 'string' },
+      },
+      required: ['lessonId', 'imageId', 'position'],
+    },
+  },
+  {
+    name: 'confirm_pending',
+    description:
+      "Oldingi javobda tasdiq kutgan amallarni bajaradi. Faqat ustoz shu xabarida aniq rozilik bersa (ha, tasdiqlayman, mayli) chaqir.",
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'lesson_section_link',
+    description:
+      "Dars ichidagi bo'limga (nazariya, video, topshiriqlar, test) havola kartochkasini ko'rsatadi. Video faylni chat orqali yuklab bo'lmaydi — video so'ralsa, section='video' bilan havola ber: ustoz o'sha bo'limdagi «Video fayllar» qismiga MP4 faylni tashlaydi yoki tanlaydi.",
+    input_schema: {
+      type: 'object',
+      properties: { lessonId: { type: 'string' }, section: { type: 'string', enum: ['nazariya', 'video', 'topshiriqlar', 'test'] } },
+      required: ['lessonId', 'section'],
+    },
   },
 ];
 
@@ -249,6 +364,8 @@ export interface ToolOutcome {
   /** Modelga qaytadigan qisqa JSON matn. */
   result: string;
   action?: AgentAction;
+  /** confirm_pending — bir nechta amal natijasi. */
+  actions?: AgentAction[];
   isError?: boolean;
 }
 
@@ -284,6 +401,28 @@ function tempPassword(): string {
 
 export const STUDENT_EMAIL_DOMAIN = 'talaba.local';
 
+const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+/** ISO vaqt → Toshkent vaqti bilan «13-dekabr, 14:28» (model UTC'ni o'zi o'girmasligi uchun). */
+export function tashkentTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(iso))
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}-${UZ_MONTHS[Number(p.month) - 1]}, ${p.hour}:${p.minute}`;
+}
+
+/** Rasm qayerga qo'yilishi — tasdiq kartasi va natija uchun (masalan: «Kuzatish…» dan keyin). */
+function imageWhere(c: { position?: string; after?: string }): string {
+  if (c.position === 'cover') return 'mavzu yuziga (muqova)';
+  if (c.position === 'after' && c.after) {
+    const a = c.after.replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim();
+    return `matn ichiga — «${a.length > 50 ? `${a.slice(0, 50)}…` : a}» dan keyin`;
+  }
+  return 'matn oxiriga';
+}
+
 @Injectable()
 export class AgentTools {
   constructor(
@@ -295,15 +434,34 @@ export class AgentTools {
     private readonly quizzes: QuizzesService,
     private readonly questions: QuestionsService,
     private readonly users: UsersService,
+    private readonly storage: StorageService,
+    private readonly stats: StatsService,
   ) {}
 
-  async run(name: string, rawInput: unknown, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
+  async run(name: string, rawInput: unknown, actor: Actor, client: ClientInfo, ctx: ToolContext): Promise<ToolOutcome> {
     if (!(name in INPUTS)) return { result: `Noma'lum asbob: ${name}`, isError: true };
     const tool = name as AgentToolName;
     const parsed = INPUTS[tool].safeParse(rawInput ?? {});
     if (!parsed.success) {
       const issues = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`);
       return { result: `Kirish ma'lumotlari noto'g'ri: ${issues.join('; ')}`, isError: true };
+    }
+    if (tool === 'confirm_pending') return this.confirmPending(ctx, actor, client);
+    if (WRITE_TOOLS.has(tool)) {
+      try {
+        const { preview, details } = await this.preview(tool, parsed.data as never, actor);
+        ctx.pending.push({ tool, input: parsed.data, preview, ...(details?.length ? { details } : {}) });
+        return {
+          result: JSON.stringify({
+            status: 'tasdiq kutilmoqda',
+            preview,
+            next: "Hali bajarilmadi. Ustozga nima qilinishini 1 gapda ayt va «Tasdiqlaysizmi?» deb so'ra (ro'yxat ekranda kartochkada ko'rinadi). Ustoz rozi bo'lsa — keyingi xabarda confirm_pending.",
+          }),
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { result: `Xato: ${msg}`, isError: true };
+      }
     }
     try {
       return await this.exec(tool, parsed.data as never, actor, client);
@@ -333,6 +491,168 @@ export class AgentTools {
         return this.createStudents(input, actor, client);
       case 'list_students':
         return this.listStudents(input, actor);
+      case 'student_stats':
+        return this.studentStats(input, actor);
+      case 'recent_activity':
+        return this.recentActivity(input, actor);
+      case 'assign_students':
+        return this.assignStudents(input, actor, client);
+      case 'delete_lesson':
+        return this.deleteLesson(input, actor, client);
+      case 'lesson_section_link':
+        return this.sectionLink(input, actor);
+      case 'confirm_pending':
+        return Promise.resolve({ result: 'confirm_pending alohida bajariladi' });
+      case 'add_lesson_image':
+        return this.addLessonImage(input, actor, client);
+    }
+  }
+
+  /** Oldingi javobda tasdiqqa qo'yilgan amallarni bajaradi (bir marta). */
+  private async confirmPending(ctx: ToolContext, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
+    const calls = ctx.confirmable.splice(0);
+    if (!calls.length) return { result: JSON.stringify({ done: 0, note: 'Tasdiq kutayotgan amal yo‘q' }) };
+    const actions: AgentAction[] = [];
+    const results: string[] = [];
+    for (const c of calls) {
+      const parsed = INPUTS[c.tool].safeParse(c.input);
+      if (!parsed.success) {
+        actions.push({ tool: c.tool, ok: false, summary: `${c.preview} — ma'lumot noto'g'ri` });
+        continue;
+      }
+      try {
+        const input = await this.resolveImages(parsed.data, actor);
+        const out = await this.exec(c.tool, input as never, actor, client);
+        if (out.action) actions.push(out.action);
+        results.push(`${c.tool}: ${out.result}`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        actions.push({ tool: c.tool, ok: false, summary: `${c.preview} — ${msg}` });
+        results.push(`${c.tool}: Xato: ${msg}`);
+      }
+    }
+    return { result: results.join('\n') || 'Bajarilmadi', actions };
+  }
+
+  /**
+   * Matndagi «rasm:<id>» havolalarini ochiq rasmga aylantiradi: ustozning skrinshoti faqat tasdiqdan keyin
+   * (darsga qo'yilganda) ochiq bucket'ga nusxalanadi. Boshqa foydalanuvchining rasmi topilmaydi (kalit egasi bo'yicha).
+   */
+  private async resolveImages<T>(input: T, actor: Actor): Promise<T> {
+    const raw = JSON.stringify(input);
+    const ids = [...new Set([...raw.matchAll(/rasm:([0-9a-f-]{36})/gi)].map((m) => m[1]!.toLowerCase()))];
+    if (!ids.length) return input;
+    let out = raw;
+    for (const id of ids) {
+      const data = await this.storage.get(agentImageKey(actor.id, id)).catch(() => null);
+      if (!data) throw new NotFoundException('Rasm topilmadi — qayta yuboring');
+      const key = `lesson-img/${randomUUID()}.jpg`;
+      await this.storage.put(key, data, 'image/jpeg', 'public');
+      out = out.split(`rasm:${id}`).join(this.storage.publicUrl(key));
+    }
+    return JSON.parse(out) as T;
+  }
+
+  private async addLessonImage(input: z.infer<(typeof INPUTS)['add_lesson_image']>, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
+    const ref = await this.lessonRef(input.lessonId, actor);
+    const row = await this.prisma.lesson.findUniqueOrThrow({ where: { id: ref.id }, select: { theoryUz: true } });
+    const theory = (row.theoryUz ?? '').trim();
+    // imageId bu yerga resolveImages'dan keyin URL bo'lib keladi
+    const url = /^https?:\/\//.test(input.imageId) ? input.imageId : (await this.resolveImages(`rasm:${input.imageId}`, actor));
+    const md = `![${(input.caption ?? '').replace(/[[\]]/g, '')}](${url})`;
+    let next: string;
+    let where: string;
+    if (input.position === 'cover') {
+      next = theory ? `${md}\n\n${theory}` : md;
+      where = 'mavzu yuziga (muqova)';
+    } else if (input.position === 'after' && input.after) {
+      const blocks = theory.split(/\n{2,}/);
+      const i = blocks.findIndex((b) => b.includes(input.after!));
+      if (i === -1) throw new BadRequestException('Ko‘rsatilgan matn nazariyada topilmadi');
+      blocks.splice(i + 1, 0, md);
+      next = blocks.join('\n\n');
+      where = imageWhere(input);
+    } else {
+      next = theory ? `${theory}\n\n${md}` : md;
+      where = 'matn oxiriga';
+    }
+    await this.lessons.update(ref.id, { theoryUz: next }, actor, client);
+    return {
+      result: JSON.stringify({ ok: true }),
+      action: { tool: 'add_lesson_image', ok: true, summary: `«${ref.titleUz}» darsiga rasm qo‘yildi — ${where}`, href: `/learning/${ref.id}?bolim=nazariya` },
+    };
+  }
+
+  /** Tasdiq kartochkasi uchun: nima qilinishi oddiy tilda (+ ochib ko'rsatiladigan tafsilot). */
+  private async preview(tool: AgentToolName, input: never, actor: Actor): Promise<{ preview: string; details?: string[] }> {
+    const p = await this.previewText(tool, input, actor);
+    const i = input as Record<string, unknown>;
+    const qs = (tool === 'add_test' ? i : tool === 'create_lesson' ? (i.test as Record<string, unknown> | undefined) : undefined)?.questions as
+      | z.infer<typeof questionSchema>[]
+      | undefined;
+    const tasks = (tool === 'add_tasks' || tool === 'create_lesson' ? i.tasks : undefined) as z.infer<typeof taskSchema>[] | undefined;
+    const details = [
+      ...(tasks ?? []).map((t, n) => {
+        const body = t.description.replace(/!\[[^\]]*\]\([^)]*\)/g, '[rasm]').replace(/\s+/g, ' ').trim();
+        return `Topshiriq ${n + 1}. ${t.title}\n   ${body.length > 220 ? `${body.slice(0, 220)}…` : body}`;
+      }),
+      ...(qs ?? []).map(
+        (q, n) => `${n + 1}. ${q.text}\n${q.options.map((o) => `   ${o.key}) ${o.text}${o.correct ? '  ✓' : ''}`).join('\n')}`,
+      ),
+    ];
+    return { preview: p, ...(details.length ? { details } : {}) };
+  }
+
+  private async previewText(tool: AgentToolName, input: never, actor: Actor): Promise<string> {
+    const i = input as Record<string, unknown> & { lessonId?: string; groupId?: string };
+    const lesson = i.lessonId ? (await this.lessonRef(i.lessonId, actor)).titleUz : '';
+    const group = i.groupId
+      ? (await this.prisma.group.findUnique({ where: { id: i.groupId }, select: { nameUz: true } }))?.nameUz
+      : '';
+    if (i.groupId && !group) throw new NotFoundException('Guruh topilmadi');
+    const list = (xs: string[], max = 8) => xs.slice(0, max).join(', ') + (xs.length > max ? ` va yana ${xs.length - max} ta` : '');
+    switch (tool) {
+      case 'create_lesson': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['create_lesson']>;
+        const parts = [
+          c.theory?.trim() && 'nazariya',
+          c.tasks?.length && `${c.tasks.length} ta topshiriq`,
+          c.test?.questions.length && `${c.test.questions.length} savolli test`,
+        ].filter(Boolean);
+        return `Yangi dars: «${c.title}»${parts.length ? ` (${parts.join(', ')})` : ''}`;
+      }
+      case 'update_lesson': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['update_lesson']>;
+        const what = [c.title && `nomi → «${c.title}»`, c.objective !== undefined && 'maqsadi', c.theory !== undefined && 'nazariyasi'].filter(Boolean);
+        return `«${lesson}» darsi: ${what.join(', ') || 'o‘zgarish yo‘q'} yangilanadi`;
+      }
+      case 'add_tasks': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['add_tasks']>;
+        return `«${lesson}» darsiga ${c.tasks.length} ta topshiriq`;
+      }
+      case 'add_test': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['add_test']>;
+        return `«${lesson}» darsiga ${c.questions.length} ta test savoli`;
+      }
+      case 'create_group':
+        return `Yangi guruh: «${(i as { name: string }).name}»`;
+      case 'create_students': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['create_students']>;
+        return `«${group}» guruhiga ${c.students.length} ta yangi talaba: ${list(c.students.map((s) => `${s.lastName} ${s.firstName}`))}`;
+      }
+      case 'assign_students': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['assign_students']>;
+        return `«${group}» guruhiga biriktiriladi: ${list(c.students)}`;
+      }
+      case 'delete_lesson':
+        return `«${lesson}» darsi o‘chiriladi (arxivga o‘tkaziladi)`;
+      case 'add_lesson_image': {
+        const c = i as unknown as z.infer<(typeof INPUTS)['add_lesson_image']>;
+        const where = imageWhere(c);
+        return `«${lesson}» darsiga rasm qo‘yiladi — ${where}`;
+      }
+      default:
+        return tool;
     }
   }
 
@@ -380,9 +700,135 @@ export class AgentTools {
   }
 
   private async listStudents(input: z.infer<(typeof INPUTS)['list_students']>, actor: Actor): Promise<ToolOutcome> {
-    const rows = await this.members.list(input.groupId, actor);
+    if (input.groupId) {
+      const rows = await this.members.list(input.groupId, actor);
+      return {
+        result: JSON.stringify(rows.map((m) => ({ name: `${m.student.lastName} ${m.student.firstName}`, login: m.student.email }))),
+      };
+    }
+    const rows = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        roles: { some: { role: { slug: 'STUDENT' } } },
+        createdById: isTeacher(actor) ? undefined : actor.id,
+      },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      take: 300,
+      select: { firstName: true, lastName: true, email: true, groupMembership: { select: { group: { select: { nameUz: true } } } } },
+    });
     return {
-      result: JSON.stringify(rows.map((m) => ({ name: `${m.student.lastName} ${m.student.firstName}`, login: m.student.email }))),
+      result: JSON.stringify(
+        rows.map((u) => ({ name: `${u.lastName} ${u.firstName}`, login: u.email, group: u.groupMembership?.group.nameUz ?? null })),
+      ),
+    };
+  }
+
+  private async studentStats(input: z.infer<(typeof INPUTS)['student_stats']>, actor: Actor): Promise<ToolOutcome> {
+    const fmtTime = (sec: number) => (sec >= 3600 ? `${Math.round(sec / 360) / 10} soat` : `${Math.round(sec / 60)} daqiqa`);
+    if (input.groupId) {
+      const [g, rows] = await Promise.all([this.stats.group(input.groupId, actor), this.stats.groupStudents(input.groupId, actor)]);
+      return {
+        result: JSON.stringify({
+          group: { students: g.studentCount, avgProgress: g.avgProgressPercent, avgQuizScore: g.avgQuizScore, ungradedSubmissions: g.pendingSubmissions },
+          students: rows.map((r) => ({
+            name: `${r.student.lastName} ${r.student.firstName}`,
+            progress: r.progressPercent,
+            quizAvg: r.quizzesAverageScore,
+            taskAvg: r.assignmentsAverageScore,
+            studyTime: fmtTime(r.totalStudyTimeSec),
+            lastActivity: tashkentTime(r.lastActivityAt),
+            overdueTasks: r.overdueAssignments,
+            risks: r.risks.map((k) => ({ inactive_7d: '7 kundan beri faol emas', low_avg_score: 'o‘rtacha bali past', overdue_2plus: '2+ topshiriq muddati o‘tgan' })[k] ?? k),
+          })),
+        }),
+        action: { tool: 'student_stats', ok: true, summary: 'Guruh talabalari statistikasi', href: `/stats/groups/${input.groupId}` },
+      };
+    }
+    const groups = await this.prisma.group.findMany({
+      where: { isActive: true, ...(isTeacher(actor) ? {} : { teacherId: actor.id }) },
+      orderBy: { nameUz: 'asc' },
+      select: { id: true, nameUz: true },
+    });
+    const list = await Promise.all(groups.map(async (g) => ({ name: g.nameUz, ...(await this.stats.group(g.id, actor)) })));
+    return {
+      result: JSON.stringify(
+        list.map((g) => ({ group: g.name, groupId: g.groupId, students: g.studentCount, avgProgress: g.avgProgressPercent, avgQuizScore: g.avgQuizScore, ungradedSubmissions: g.pendingSubmissions })),
+      ),
+      action: { tool: 'student_stats', ok: true, summary: 'Guruhlar statistikasi', href: '/stats' },
+    };
+  }
+
+  private async recentActivity(input: z.infer<(typeof INPUTS)['recent_activity']>, actor: Actor): Promise<ToolOutcome> {
+    const a = await this.stats.activity(actor, { groupId: input.groupId, days: input.days ?? 7, limit: 30 });
+    const label = { login: 'kirdi', lesson: 'mavzuni tugatdi', assignment: 'topshiriq yubordi', quiz: 'test yechdi', question: 'ustozga savol yozdi' } as const;
+    return {
+      result: JSON.stringify({
+        onlineNow: a.online.map((o) => o.fullName),
+        now: tashkentTime(new Date().toISOString()),
+        events: a.items.map((i) => ({ at: tashkentTime(i.at), student: i.student.fullName, group: i.student.group, did: label[i.type], what: i.title, result: i.detail })),
+      }),
+      action: { tool: 'recent_activity', ok: true, summary: 'So‘nggi faollik', href: '/stats' },
+    };
+  }
+
+  /** Bor talabalarni guruhga biriktirish / boshqa guruhdan ko'chirish. */
+  private async assignStudents(input: z.infer<(typeof INPUTS)['assign_students']>, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
+    const group = await this.prisma.group.findUnique({ where: { id: input.groupId }, select: { nameUz: true, teacherId: true } });
+    if (!group || (!isTeacher(actor) && group.teacherId !== actor.id)) throw new NotFoundException('Guruh topilmadi');
+    const pool = await this.prisma.user.findMany({
+      where: { isActive: true, roles: { some: { role: { slug: 'STUDENT' } } }, createdById: isTeacher(actor) ? undefined : actor.id },
+      select: { id: true, firstName: true, lastName: true, email: true, groupMembership: { select: { groupId: true } } },
+    });
+    const norm = (v: string) => v.toLocaleLowerCase('uz').replace(/[ʻʼ'‘’`]/g, '').replace(/\s+/g, ' ').trim();
+    const added: string[] = [];
+    const moved: string[] = [];
+    const already: string[] = [];
+    const failed: string[] = [];
+    for (const raw of input.students) {
+      const q = norm(raw);
+      const hits = pool.filter((u) => {
+        if (norm(u.email) === q) return true;
+        const a = norm(`${u.lastName} ${u.firstName}`);
+        const b = norm(`${u.firstName} ${u.lastName}`);
+        return a === q || b === q;
+      });
+      if (hits.length !== 1) {
+        failed.push(`${raw}: ${hits.length ? 'bir nechta talaba mos keldi — loginini yozing' : 'topilmadi'}`);
+        continue;
+      }
+      const u = hits[0]!;
+      const name = `${u.lastName} ${u.firstName}`;
+      const from = u.groupMembership?.groupId ?? null;
+      try {
+        if (from === input.groupId) {
+          already.push(name);
+          continue;
+        }
+        if (from) await this.members.remove(from, u.id, actor, client);
+        await this.members.add(input.groupId, u.id, actor, client);
+        (from ? moved : added).push(name);
+        u.groupMembership = { groupId: input.groupId };
+      } catch (err) {
+        failed.push(`${name}: ${err instanceof Error ? err.message : 'xato'}`);
+      }
+    }
+    const done = added.length + moved.length;
+    const parts = [
+      added.length ? `${added.length} ta talaba biriktirildi` : '',
+      moved.length ? `${moved.length} tasi boshqa guruhdan ko‘chirildi` : '',
+      already.length ? `${already.length} tasi allaqachon shu guruhda` : '',
+      failed.length ? `${failed.length} tasi topilmadi` : '',
+    ].filter(Boolean);
+    // hech kim topilmasa — kartochka chiqmaydi (model keyin create_students bilan yaratishi mumkin)
+    if (!done && !already.length) return { result: JSON.stringify({ added, moved, already, failed }) };
+    return {
+      result: JSON.stringify({ added, moved, already, failed }),
+      action: {
+        tool: 'assign_students',
+        ok: done > 0 || already.length > 0,
+        summary: `«${group.nameUz}»: ${parts.join(', ') || 'o‘zgarish yo‘q'}`,
+        href: '/groups',
+      },
     };
   }
 
@@ -455,6 +901,30 @@ export class AgentTools {
     return lesson;
   }
 
+  private async deleteLesson(input: z.infer<(typeof INPUTS)['delete_lesson']>, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
+    const ref = await this.lessonRef(input.lessonId, actor);
+    await this.lessons.remove(ref.id, false, actor, client);
+    return {
+      result: JSON.stringify({ deleted: true }),
+      action: { tool: 'delete_lesson', ok: true, summary: `«${ref.titleUz}» darsi o‘chirildi (arxivga o‘tkazildi)`, href: '/learning' },
+    };
+  }
+
+  private async sectionLink(input: z.infer<(typeof INPUTS)['lesson_section_link']>, actor: Actor): Promise<ToolOutcome> {
+    const ref = await this.lessonRef(input.lessonId, actor);
+    const label = SECTION_LABEL[input.section];
+    const hint = input.section === 'video' ? ' — «Video fayllar» qismiga MP4 faylni tashlang' : '';
+    return {
+      result: JSON.stringify({ shown: true }),
+      action: {
+        tool: 'lesson_section_link',
+        ok: true,
+        summary: `«${ref.titleUz}» — ${label} bo‘limi${hint}`,
+        href: `/learning/${ref.id}?bolim=${input.section}`,
+      },
+    };
+  }
+
   private async createLesson(input: z.infer<(typeof INPUTS)['create_lesson']>, actor: Actor, client: ClientInfo): Promise<ToolOutcome> {
     const lesson = await this.lessons.create(
       {
@@ -506,7 +976,7 @@ export class AgentTools {
         tool: 'update_lesson',
         ok: true,
         summary: `«${lesson.titleUz}» darsining ${changed.join(', ')} yangilandi`,
-        href: `/learning/${ref.id}`,
+        href: `/learning/${ref.id}${input.theory !== undefined ? '?bolim=nazariya' : ''}`,
       },
     };
   }
@@ -584,7 +1054,7 @@ export class AgentTools {
         tool: 'add_tasks',
         ok: true,
         summary: `«${ref.titleUz}» darsiga ${r.made} ta topshiriq qo‘shildi (barcha guruhlar uchun)`,
-        href: `/learning/${ref.id}`,
+        href: `/learning/${ref.id}?bolim=topshiriqlar`,
       },
     };
   }
@@ -600,7 +1070,7 @@ export class AgentTools {
         summary: r.appended
           ? `«${ref.titleUz}» darsi testiga ${r.questions} ta savol qo‘shildi (jami ${r.total} ta)`
           : `«${ref.titleUz}» darsiga ${r.questions} savolli test qo‘shildi va ${r.groups} ta guruhga berildi`,
-        href: `/learning/${ref.id}`,
+        href: `/learning/${ref.id}?bolim=test`,
       },
     };
   }

@@ -448,6 +448,20 @@ describe('learning', () => {
       await http.get(`/api/v1/stats/groups/${groupA}/students`).set(as(studentA1)).expect(403);
     });
 
+    it('so‘nggi faollik — o‘qituvchiga: kim nima qildi, onlayn talabalar; talabaga — yo‘q', async () => {
+      await http.get('/api/v1/stats/activity').set(as(studentA1)).expect(403);
+      const res = await http.get(`/api/v1/stats/activity?groupId=${groupA}`).set(as(teacherA)).expect(200);
+      const items = res.body.data.items as Array<{ type: string; student: { id: string; group: string | null }; title: string | null }>;
+      const mine = items.filter((i) => i.student.id === studentA1.id);
+      expect(mine.map((i) => i.type)).toEqual(expect.arrayContaining(['lesson', 'assignment']));
+      expect(mine[0]!.student.group).toBe('A guruh');
+      expect(mine.find((i) => i.type === 'lesson')!.title).toMatch(/-mavzu · /);
+      // talaba so'rov yuborgan — onlayn ro'yxatda
+      expect(res.body.data.online.map((o: { id: string }) => o.id)).toContain(studentA1.id);
+      // noto'g'ri davr — 422
+      await http.get(`/api/v1/stats/activity?groupId=${groupA}&days=0`).set(as(teacherA)).expect(422);
+    });
+
     it('talaba overview va timeline — o‘zi yoki o‘qituvchi; boshqa talaba — yo‘q', async () => {
       const own = await http.get(`/api/v1/stats/students/${studentA1.id}/overview`).set(as(studentA1)).expect(200);
       expect(own.body.data).toMatchObject({ studentId: studentA1.id, totalStudyTimeSec: 30, weeklyActivity: expect.any(Object) });

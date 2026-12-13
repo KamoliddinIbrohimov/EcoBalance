@@ -195,4 +195,26 @@ describe('ustozga savol va biriktirmalar', () => {
     const all = await http.get('/api/v1/questions/inbox?status=all').set(as(otherTeacher.token)).expect(200);
     expect(all.body.data.items.map((i: { id: string }) => i.id)).toContain(qid);
   });
+
+  it('ustoz talabaga o‘zi yozadi: talaba chatida chiqadi, ochiq savollar soniga qo‘shilmaydi', async () => {
+    await http.post('/api/v1/questions/message').set(as(student.token)).send({ studentId: loner.id, text: 'x' }).expect(403);
+    await http.post('/api/v1/questions/message').set(as(teacher.token)).send({ studentId: loner.id, text: '  ' }).expect(422);
+    await http.post('/api/v1/questions/message').set(as(teacher.token)).send({ studentId: otherTeacher.id, text: 'Salom' }).expect(404);
+
+    // Guruhsiz (hali yozishmagan) talaba — suhbat sarlavhasi
+    const info = await http.get(`/api/v1/questions/student/${loner.id}`).set(as(teacher.token)).expect(200);
+    expect(info.body.data).toMatchObject({ id: loner.id, group: null });
+    await http.get(`/api/v1/questions/student/${loner.id}`).set(as(student.token)).expect(403);
+
+    const openBefore = (await http.get('/api/v1/questions/inbox/count').set(as(teacher.token))).body.data.open;
+    await http.post('/api/v1/questions/message').set(as(teacher.token)).send({ studentId: loner.id, text: 'Ertaga testni ishlang' }).expect(201);
+    expect((await http.get('/api/v1/questions/inbox/count').set(as(teacher.token))).body.data.open).toBe(openBefore);
+
+    const mine = (await http.get('/api/v1/questions/mine').set(as(loner.token)).expect(200)).body.data;
+    expect(mine.unread).toBe(1);
+    expect(mine.items[0]).toMatchObject({ body: '', files: [], reply: 'Ertaga testni ishlang', read: true });
+
+    const inbox = (await http.get('/api/v1/questions/inbox?status=all').set(as(teacher.token)).expect(200)).body.data;
+    expect(inbox.items.find((i: { student: { id: string } }) => i.student.id === loner.id)).toMatchObject({ body: '', reply: 'Ertaga testni ishlang' });
+  });
 });

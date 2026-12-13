@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ZBody } from '../../common/http/zod.pipe';
 import { type Actor, Client, type ClientInfo, CurrentActor, Roles } from '../auth/actor';
 import { AiUnavailableFilter } from '../chatbot/ai-unavailable';
-import { AGENT_DOC_MAX_BYTES, AGENT_DOC_MAX_CHARS, AgentDocuments } from './agent-documents';
+import { AGENT_DOC_MAX_BYTES, AGENT_DOC_MAX_CHARS, AgentDocuments, THEORY_FILE_MAX_BYTES } from './agent-documents';
 import { AgentUsageService } from './agent-usage.service';
 import { AgentService } from './agent.service';
 
@@ -18,8 +18,14 @@ const runSchema = z
       .array(z.object({ name: z.string().trim().min(1).max(200), text: z.string().min(1).max(AGENT_DOC_MAX_CHARS) }))
       .max(3)
       .optional(),
+    images: z
+      .array(z.object({ name: z.string().trim().min(1).max(200), id: z.string().uuid() }))
+      .max(4)
+      .optional(),
   })
-  .refine((v) => v.message.length > 0 || (v.documents?.length ?? 0) > 0, { message: 'Xabar yoki fayl kerak' });
+  .refine((v) => v.message.length > 0 || (v.documents?.length ?? 0) > 0 || (v.images?.length ?? 0) > 0, {
+    message: 'Xabar yoki fayl kerak',
+  });
 
 /** Ustozning amal bajaruvchi AI agenti: darslar, topshiriqlar, testlar, guruh va talabalar. */
 @Controller('agent')
@@ -49,10 +55,17 @@ export class AgentController {
     return this.agent.run(actor, body, client);
   }
 
-  /** Word/matn faylni agentga beriladigan matnga aylantiradi (rasmlar ochiq havolaga). */
+  /** Word/Excel/matn faylni agentga beriladigan matnga aylantiradi; rasm (skrinshot) saqlanib, ID qaytadi. */
   @Post('files')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: AGENT_DOC_MAX_BYTES } }))
-  file(@UploadedFile() file: Express.Multer.File | undefined) {
-    return this.documents.extract(file);
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: AGENT_DOC_MAX_BYTES + 1024 * 1024 } }))
+  file(@CurrentActor() actor: Actor, @UploadedFile() file: Express.Multer.File | undefined) {
+    return this.documents.extract(file, actor.id);
+  }
+
+  /** Dars nazariyasini Word yoki PDF fayldan olish (rasmlari bilan) — ustoz tahrir oynasida ko'rib saqlaydi. */
+  @Post('theory-file')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: THEORY_FILE_MAX_BYTES + 1024 * 1024 } }))
+  theoryFile(@UploadedFile() file: Express.Multer.File | undefined) {
+    return this.documents.theoryFromFile(file);
   }
 }

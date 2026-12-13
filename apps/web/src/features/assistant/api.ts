@@ -1,4 +1,5 @@
 import type {
+  ChatStudentDto,
   AiDockDto,
   AiFileDto,
   AiStatusDto,
@@ -78,6 +79,13 @@ export const questionsApi = {
   },
   async reply(id: string, reply: string): Promise<void> {
     await apiClient.post(`/questions/${id}/reply`, { reply });
+  },
+  /** Ustoz talabaga o'zi yozadi (savolsiz). */
+  async message(studentId: string, text: string): Promise<void> {
+    await apiClient.post('/questions/message', { studentId, text });
+  },
+  async student(id: string, signal?: AbortSignal): Promise<ChatStudentDto> {
+    return (await apiClient.get<Envelope<ChatStudentDto>>(`/questions/student/${id}`, { signal })).data.data;
   },
   async draft(id: string): Promise<string> {
     return (await apiClient.post<Envelope<{ draft: string }>>(`/questions/${id}/draft`, {}, { timeout: 90_000 })).data

@@ -11,7 +11,6 @@ import {
   CloudSnow,
   CloudSun,
   LogOut,
-  MapPin,
   Moon,
   Settings,
   Sun,
@@ -48,7 +47,6 @@ export function Topbar() {
   return (
     <header className="sticky top-0 z-30 flex h-[60px] items-center gap-2 border-b border-border/60 bg-card/80 px-3 backdrop-blur-md sm:h-[72px] sm:gap-3 sm:px-4 md:gap-4 md:px-6">
       <MobileSidebar />
-      <LocationSelect />
 
       <div className="ml-auto flex items-center gap-2 md:gap-3">
         <LanguageSwitcher />
@@ -129,19 +127,6 @@ function MenuItem({
       <Icon className="h-4 w-4" />
       <span>{label}</span>
     </Link>
-  );
-}
-
-function LocationSelect() {
-  return (
-    <button
-      type="button"
-      className="flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary md:px-4"
-    >
-      <MapPin className="h-4 w-4 shrink-0 text-primary" />
-      <span className="hidden sm:inline">Chirchiq shahri</span>
-      <ChevronDown className="hidden h-4 w-4 text-muted-foreground sm:block" />
-    </button>
   );
 }
 

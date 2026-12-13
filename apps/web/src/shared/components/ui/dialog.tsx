@@ -56,7 +56,8 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex flex-col space-y-1.5 text-left', className)} {...props} />
+    // pr-8: sarlavha yopish (×) tugmasi ostiga kirib ketmasin
+    <div className={cn('flex flex-col space-y-1.5 pr-8 text-left', className)} {...props} />
   );
 }
 

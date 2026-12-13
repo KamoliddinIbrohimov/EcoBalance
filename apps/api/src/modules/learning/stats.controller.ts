@@ -2,7 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 
 import { ZQuery } from '../../common/http/zod.pipe';
 import { type Actor, CurrentActor, Roles } from '../auth/actor';
-import { StatsService, type TimelineQuery, timelineQuerySchema } from './stats.service';
+import { type ActivityQuery, StatsService, type TimelineQuery, activityQuerySchema, timelineQuerySchema } from './stats.service';
 
 @Controller('stats')
 export class StatsController {
@@ -12,6 +12,13 @@ export class StatsController {
   @Get('me')
   me(@CurrentActor() actor: Actor) {
     return this.stats.me(actor);
+  }
+
+  /** So'nggi faollik: kim kirdi, nima bajardi; hozir onlayn talabalar. */
+  @Get('activity')
+  @Roles('TEACHER')
+  activity(@ZQuery(activityQuerySchema) q: ActivityQuery, @CurrentActor() actor: Actor) {
+    return this.stats.activity(actor, q);
   }
 
   @Get('groups/:id')

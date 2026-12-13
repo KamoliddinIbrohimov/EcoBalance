@@ -4,11 +4,13 @@ import { Prisma } from '@prisma/client';
 import type {
   AiFileDto,
   AskQuestionInput,
+  ChatStudentDto,
   InboxDto,
   InboxQuery,
   InboxQuestionDto,
   MyQuestionDto,
   MyQuestionsDto,
+  TeacherMessageInput,
   TeacherStatusDto,
 } from '@eco/shared';
 
@@ -215,6 +217,33 @@ export class QuestionsService {
       })),
     );
     return { items, open };
+  }
+
+  async chatStudent(id: string): Promise<ChatStudentDto> {
+    const u = await this.prisma.user.findFirst({
+      where: { id, roles: { some: { role: { slug: 'STUDENT' } } } },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        groupMembership: { select: { group: { select: { nameUz: true } } } },
+      },
+    });
+    if (!u) throw new NotFoundException('Talaba topilmadi');
+    return { id: u.id, fullName: fullName(u), avatarUrl: u.avatarUrl, group: u.groupMembership?.group.nameUz ?? null };
+  }
+
+  /**
+   * Ustozning o'zi boshlagan xabari: savol matni bo'sh (`body: ''`, fayl yo'q), xabar `reply`da.
+   * Talaba chatida faqat ustoz pufagi chiqadi, o'qilmagan javoblar soniga qo'shiladi.
+   */
+  async message(actor: Actor, input: TeacherMessageInput): Promise<void> {
+    await this.chatStudent(input.studentId);
+    const now = new Date();
+    await this.prisma.question.create({
+      data: { studentId: input.studentId, teacherId: actor.id, body: '', reply: input.text, repliedAt: now, readAt: now, createdAt: now },
+    });
   }
 
   private async loadForTeacher(actor: Actor, id: string) {

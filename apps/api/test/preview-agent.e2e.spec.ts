@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { PrismaClient } from '@prisma/client';
 
 import type { Actor } from '../src/modules/auth/actor';
-import { AgentTools, STUDENT_EMAIL_DOMAIN } from '../src/modules/agent/agent-tools';
+import { AgentTools, type PendingCall, STUDENT_EMAIL_DOMAIN, type ToolOutcome } from '../src/modules/agent/agent-tools';
 import { htmlToMarkdown } from '../src/modules/agent/agent-documents';
 import { type Http, createApp, createUser, loginAdmin } from './app';
 
@@ -13,6 +13,22 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
   let teacher: Awaited<ReturnType<typeof createUser>>;
   let otherTeacher: Awaited<ReturnType<typeof createUser>>;
   let groupId: string;
+
+  /** Asbobni chaqiradi; yozuvchi asbob tasdiq kutsa — ustoz «ha» degandek confirm_pending bilan bajaradi. */
+  const call = async (name: string, input: unknown, who: Actor): Promise<ToolOutcome & { pending?: PendingCall[] }> => {
+    const tools = app.get(AgentTools);
+    const ctx = { pending: [] as PendingCall[], confirmable: [] as PendingCall[] };
+    const first = await tools.run(name, input, who, {}, ctx);
+    if (!ctx.pending.length) return first;
+    const done = await tools.run('confirm_pending', {}, who, {}, { pending: [], confirmable: ctx.pending });
+    const action = done.actions?.[0];
+    return {
+      result: done.result.replace(/^[a-z_]+: /, ''),
+      action,
+      isError: !action?.ok,
+      pending: ctx.pending,
+    };
+  };
 
   const as = (token: string) => ({ Authorization: `Bearer ${token}` });
   const preview = (token: string, group: string) => ({ ...as(token), 'X-Student-Preview': group });
@@ -54,19 +70,15 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
   });
 
   it('agent: guruh va talabalar yaratadi, parol modelga berilmaydi', async () => {
-    const tools = app.get(AgentTools);
     const actor: Actor = { id: teacher.id, email: teacher.email, role: 'TEACHER', roles: ['TEACHER'] };
-    const client = {};
 
-    const g = await tools.run('create_group', { name: 'Agent guruhi' }, actor, client);
+    const g = await call('create_group', { name: 'Agent guruhi' }, actor);
     expect(g.isError).toBeFalsy();
     const newGroupId = JSON.parse(g.result).groupId as string;
 
-    const s = await tools.run(
-      'create_students',
+    const s = await call('create_students',
       { groupId: newGroupId, students: [{ firstName: 'Aziz', lastName: 'Karimov' }, { firstName: 'Дилноза', lastName: 'Раҳимова' }] },
       actor,
-      client,
     );
     expect(JSON.parse(s.result)).toEqual({ created: 2, failed: [] });
     expect(s.result).not.toMatch(/password|parol/i);
@@ -79,21 +91,42 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
 
     // boshqa ustoz ham shu guruhga talaba qo'sha oladi; noto'g'ri kirish — xato
     const other: Actor = { id: otherTeacher.id, email: otherTeacher.email, role: 'TEACHER', roles: ['TEACHER'] };
-    const added = await tools.run('create_students', { groupId: newGroupId, students: [{ firstName: 'Ali', lastName: 'Valiyev' }] }, other, client);
+    const added = await call('create_students', { groupId: newGroupId, students: [{ firstName: 'Ali', lastName: 'Valiyev' }] }, other);
     expect(added.isError).toBeFalsy();
     expect(JSON.parse(added.result)).toEqual({ created: 1, failed: [] });
     expect(await prisma.groupMember.count({ where: { groupId: newGroupId } })).toBe(3);
-    const missing = await tools.run('create_students', { groupId: '0190f5c2-0000-7000-8000-000000000000', students: [{ firstName: 'Ali', lastName: 'Valiyev' }] }, other, client);
+    const missing = await call('create_students', { groupId: '0190f5c2-0000-7000-8000-000000000000', students: [{ firstName: 'Ali', lastName: 'Valiyev' }] }, other);
     expect(missing.isError).toBe(true);
-    const bad = await tools.run('create_lesson', { titleUz: '' }, actor, client);
+    const bad = await call('create_lesson', { titleUz: '' }, actor);
     expect(bad.isError).toBe(true);
-    expect((await tools.run('nope', {}, actor, client)).isError).toBe(true);
+    expect((await call('nope', {}, actor)).isError).toBe(true);
+  });
+
+  it('agent: bor talabalarni guruhga biriktiradi va ko‘chiradi', async () => {
+    const actor: Actor = { id: teacher.id, email: teacher.email, role: 'TEACHER', roles: ['TEACHER'] };
+    const g1 = JSON.parse((await call('create_group', { name: 'Biriktirish A' }, actor)).result).groupId as string;
+    const g2 = JSON.parse((await call('create_group', { name: 'Biriktirish B' }, actor)).result).groupId as string;
+    const made = await call('create_students', { groupId: g1, students: [{ firstName: 'Bobur', lastName: 'Sobirov' }, { firstName: 'Lola', lastName: 'Tursunova' }] }, actor);
+    const [bobur, lola] = made.action!.credentials!;
+
+    const all = JSON.parse((await call('list_students', {}, actor)).result) as Array<{ login: string; group: string | null }>;
+    expect(all.find((x) => x.login === bobur!.login)?.group).toBe('Biriktirish A');
+
+    const r = await call('assign_students', { groupId: g2, students: [bobur!.login, 'Tursunova Lola', 'Yo‘q Odam'] }, actor);
+    expect(r.isError).toBeFalsy();
+    const out = JSON.parse(r.result);
+    expect(out.moved).toEqual(['Sobirov Bobur', 'Tursunova Lola']);
+    expect(out.failed).toHaveLength(1);
+    expect(r.action!.summary).toContain('2 tasi boshqa guruhdan ko‘chirildi');
+    expect(await prisma.groupMember.count({ where: { groupId: g2 } })).toBe(2);
+    expect(await prisma.groupMember.count({ where: { groupId: g1 } })).toBe(0);
+
+    const again = JSON.parse((await call('assign_students', { groupId: g2, students: [lola!.login] }, actor)).result);
+    expect(again.already).toEqual(['Tursunova Lola']);
   });
 
   it('agent: mavzuni o‘qiydi; add_test mavzudagi bitta testga savol qo‘shadi', async () => {
-    const tools = app.get(AgentTools);
     const actor: Actor = { id: teacher.id, email: teacher.email, role: 'TEACHER', roles: ['TEACHER'] };
-    const client = {};
     const q = (text: string) => ({
       text,
       options: [
@@ -102,8 +135,7 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
       ],
     });
 
-    const made = await tools.run(
-      'create_lesson',
+    const made = await call('create_lesson',
       {
         title: 'Agent mavzusi',
         theory: '### Kirish\nEkotizim — tirik organizmlar va muhit birligi.',
@@ -111,17 +143,16 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
         test: { questions: [q('Ekotizim nima?')] },
       },
       actor,
-      client,
     );
     expect(made.isError).toBeFalsy();
     const lessonId = JSON.parse(made.result).lessonId as string;
 
-    const more = await tools.run('add_test', { lessonId, questions: [q('Biotsenoz nima?'), q('Biotop nima?')] }, actor, client);
+    const more = await call('add_test', { lessonId, questions: [q('Biotsenoz nima?'), q('Biotop nima?')] }, actor);
     expect(more.isError).toBeFalsy();
     expect(JSON.parse(more.result)).toMatchObject({ appended: true, total: 3 });
     expect(await prisma.quiz.count({ where: { lessonId } })).toBe(1);
 
-    const read = await tools.run('get_lesson', { lessonId }, actor, client);
+    const read = await call('get_lesson', { lessonId }, actor);
     expect(read.isError).toBeFalsy();
     const lesson = JSON.parse(read.result);
     expect(lesson.theory).toContain('Ekotizim');
@@ -131,7 +162,44 @@ describe('talaba ko‘rinishi va AI agent asboblari', () => {
     expect(lesson.tests[0].questions[0].options).toContain('B) Ikkinchi ✓');
 
     const student: Actor = { id: teacher.id, email: teacher.email, role: 'STUDENT', roles: ['STUDENT'] };
-    expect((await tools.run('get_lesson', { lessonId }, student, client)).isError).toBe(true);
+    expect((await call('get_lesson', { lessonId }, student)).isError).toBe(true);
+  });
+
+  it('agent: yozuvchi asboblar ustoz tasdig‘isiz bajarilmaydi; tasdiq bir marta ishlaydi', async () => {
+    const tools = app.get(AgentTools);
+    const actor: Actor = { id: teacher.id, email: teacher.email, role: 'TEACHER', roles: ['TEACHER'] };
+    const ctx = { pending: [] as PendingCall[], confirmable: [] as PendingCall[] };
+    const before = await prisma.group.count();
+    const r = await tools.run('create_group', { name: 'Tasdiq guruhi' }, actor, {}, ctx);
+    expect(JSON.parse(r.result).status).toBe('tasdiq kutilmoqda');
+    expect(r.action).toBeUndefined();
+    expect(ctx.pending).toHaveLength(1);
+    expect(ctx.pending[0]!.preview).toContain('Tasdiq guruhi');
+    expect(await prisma.group.count()).toBe(before);
+
+    // test savollari kartochkada to'liq ko'rinadi (to'g'ri javob belgisi bilan)
+    const lesson = await prisma.lesson.findFirstOrThrow({ where: { archivedAt: null }, select: { id: true } });
+    await tools.run(
+      'add_test',
+      { lessonId: lesson.id, questions: [{ text: 'Savol?', options: [{ key: 'A', text: 'Ha', correct: true }, { key: 'B', text: 'Yo‘q', correct: false }] }] },
+      actor,
+      {},
+      ctx,
+    );
+    expect(ctx.pending[1]!.details![0]).toMatch(/Savol\?\n {3}A\) Ha {2}✓/);
+
+    // rad etilsa (confirm_pending chaqirilmasa) — hech narsa yozilmaydi; tasdiqlansa — bajariladi
+    const confirm = { pending: [] as PendingCall[], confirmable: [ctx.pending[0]!] };
+    const done = await tools.run('confirm_pending', {}, actor, {}, confirm);
+    expect(done.actions?.[0]?.ok).toBe(true);
+    expect(await prisma.group.count()).toBe(before + 1);
+    const again = await tools.run('confirm_pending', {}, actor, {}, confirm);
+    expect(again.actions).toBeUndefined();
+    expect(await prisma.group.count()).toBe(before + 1);
+
+    // boshqa foydalanuvchining rasmi (yoki yo'q rasm) darsga qo'yilmaydi
+    const img = await call('add_lesson_image', { lessonId: lesson.id, imageId: '0190f5c2-0000-7000-8000-000000000001', position: 'cover' }, actor);
+    expect(img.isError).toBe(true);
   });
 
   it('Word HTML → markdown: sarlavha, ro‘yxat, jadval, rasm', () => {

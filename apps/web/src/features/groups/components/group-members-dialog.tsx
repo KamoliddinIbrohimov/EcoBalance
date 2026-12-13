@@ -2,10 +2,12 @@
 
 import type { GroupWithTeacherDto } from '@eco/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, MessageCircle, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 
 import { groupsApi } from '@/features/groups/api/groups-api';
+import { StudentStatsButton } from '@/features/stats/student-stats-dialog';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -137,13 +139,20 @@ export function GroupMembersDialog({ open, onOpenChange, group }: Props) {
                 {members.map((m) => (
                   <li key={m.studentId} className="flex items-center justify-between gap-2 p-3">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-foreground">
-                        {m.student.firstName} {m.student.lastName}
-                      </div>
+                      <StudentStatsButton
+                        className="block text-sm"
+                        student={{ id: m.studentId, name: `${m.student.firstName} ${m.student.lastName}`, subtitle: m.student.email }}
+                      />
                       <div className="truncate text-xs text-muted-foreground">
                         {m.student.email}
                       </div>
                     </div>
+                    <Button type="button" variant="ghost" size="sm" asChild title="Xabar yozish">
+                      <Link href={`/chat?student=${m.studentId}`} onClick={() => onOpenChange(false)}>
+                        <MessageCircle className="h-4 w-4 text-primary" />
+                        <span className="hidden sm:inline">Xabar</span>
+                      </Link>
+                    </Button>
                     <Button
                       type="button"
                       variant="ghost"

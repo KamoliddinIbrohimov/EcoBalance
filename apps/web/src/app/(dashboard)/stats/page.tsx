@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 
 import { groupsApi } from '@/features/groups/api/groups-api';
+import { ActivityFeed } from '@/features/stats/activity-feed';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
 import { apiClient } from '@/shared/lib/api-client';
@@ -46,10 +47,12 @@ export default function StatsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Statistika</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Guruhlar bo&apos;yicha o&apos;rtacha progress, test o&apos;rtacha ball va tekshirilmagan topshiriqlar.
+            Kim kirib nima bajaryapti, guruhlar bo&apos;yicha progress, test o&apos;rtacha bali va tekshirilmagan topshiriqlar.
           </p>
         </div>
       </div>
+
+      <ActivityFeed />
 
       {isLoading ? (
         <Card className="flex items-center justify-center p-10">

@@ -9,6 +9,12 @@ export interface AgentAction {
   credentialsCount?: number;
 }
 
+/** Ustoz tasdig'ini kutayotgan amal: qisqa mazmun va ochib ko'rsatiladigan tafsilot. */
+export interface AgentPending {
+  summary: string;
+  details?: string[];
+}
+
 export interface AgentMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -16,14 +22,21 @@ export interface AgentMessage {
   tokens: number;
   actions: AgentAction[];
   documents: string[];
+  /** Ustoz yuborgan rasmlar (chatda rasm bo'lib ko'rinadi). */
+  images?: Array<{ name: string; url: string }>;
+  /** Ustoz tasdig'ini kutayotgan amallar. */
+  pending?: AgentPending[];
   createdAt: string;
 }
 
 export interface AgentDocument {
   name: string;
+  /** document — matn (Word, Excel, CSV, txt); image — skrinshot. */
+  kind: 'document' | 'image';
   text: string;
   images: number;
   truncated: boolean;
+  imageId?: string;
 }
 
 export interface AgentUsage {
@@ -42,9 +55,14 @@ export const agentApi = {
     const { data } = await apiClient.get<Env<{ conversationId: string | null; messages: AgentMessage[] }>>('/agent');
     return data.data;
   },
-  async run(input: { message: string; conversationId: string | null; documents?: Array<{ name: string; text: string }> }) {
+  async run(input: {
+    message: string;
+    conversationId: string | null;
+    documents?: Array<{ name: string; text: string }>;
+    images?: Array<{ name: string; id: string }>;
+  }) {
     const { data } = await apiClient.post<
-      Env<{ conversationId: string; reply: string; actions: AgentAction[]; tokens: number }>
+      Env<{ conversationId: string; reply: string; actions: AgentAction[]; tokens: number; pending: AgentPending[] }>
     >('/agent', input, { timeout: 330_000 });
     return data.data;
   },

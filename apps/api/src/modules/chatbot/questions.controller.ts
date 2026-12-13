@@ -15,9 +15,11 @@ import {
   type AskQuestionInput,
   type InboxQuery,
   type ReplyQuestionInput,
+  type TeacherMessageInput,
   askQuestionSchema,
   inboxQuerySchema,
   replyQuestionSchema,
+  teacherMessageSchema,
 } from '@eco/shared';
 
 import { ZBody, ZQuery } from '../../common/http/zod.pipe';
@@ -88,6 +90,21 @@ export class QuestionsController {
   async count(@CurrentActor() actor: Actor) {
     const [open, unread] = await Promise.all([this.questions.openCount(actor), this.questions.unreadCount(actor)]);
     return { open, unread };
+  }
+
+  /** Ustoz talabaga o'zi xabar yozadi (talabalar ro'yxatidagi «Xabar» tugmasi). */
+  @Post('message')
+  @Roles('TEACHER')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  message(@ZBody(teacherMessageSchema) body: TeacherMessageInput, @CurrentActor() actor: Actor) {
+    return this.questions.message(actor, body);
+  }
+
+  /** Suhbat hali yo'q talaba uchun chat sarlavhasi. */
+  @Get('student/:id')
+  @Roles('TEACHER')
+  student(@Param('id', ParseUUIDPipe) id: string) {
+    return this.questions.chatStudent(id);
   }
 
   @Post(':id/reply')

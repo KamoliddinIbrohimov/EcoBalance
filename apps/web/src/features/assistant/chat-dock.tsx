@@ -1082,26 +1082,31 @@ function TeacherTab({
         ) : (
           items.map((q) => (
             <div key={q.id} className={s.thread}>
+              {/* Ustozning o'zi yozgan xabari: talaba savoli yo'q — faqat ustoz pufagi. */}
+              {!q.body.trim() && q.files.length === 0 ? null : (
               <div className={`${s.row} ${s.rowMe}`}>
                 <div className={s.mine} id={`q-${q.id}`}>
                   <Files files={q.files} />
                   {q.body}
                   <span className={s.when}>
-                    {q.lesson ? `${q.lesson.orderIndex}-dars · ` : ''}
+                    {q.lesson ? `${q.lesson.orderIndex + 1}-mavzu · ` : ''}
                     {fmtDateTime(q.createdAt)}
                     <Ticks read={q.read} />
                   </span>
                 </div>
                 <Me />
               </div>
+              )}
               {q.reply ? (
                 <div className={s.row}>
                   <TeacherAva t={teacher} />
                   <div className={`${s.bot} ${s.fromT}`}>
-                    <button type="button" className={s.quote} onClick={() => jump(q.id)} title="Savolga o‘tish">
-                      <b>Sizning savolingizga javob</b>
-                      <span>{q.body || (q.files[0] ? `📎 ${q.files[0].name}` : '')}</span>
-                    </button>
+                    {q.body.trim() || q.files.length ? (
+                      <button type="button" className={s.quote} onClick={() => jump(q.id)} title="Savolga o‘tish">
+                        <b>Sizning savolingizga javob</b>
+                        <span>{q.body || (q.files[0] ? `📎 ${q.files[0].name}` : '')}</span>
+                      </button>
+                    ) : null}
                     <Markdown source={q.reply} className={s.md} />
                     {q.repliedAt ? <span className={s.when}>{fmtDateTime(q.repliedAt)}</span> : null}
                   </div>

@@ -51,6 +51,9 @@ function shortTime(iso: string) {
   return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** Ustozning o'zi boshlagan xabari: savol matni va fayli yo'q, faqat javob. */
+const isTeacherMsg = (q: InboxQuestionDto) => !q.body.trim() && q.files.length === 0;
+
 function preview(q: InboxQuestionDto, fromStudent: boolean) {
   const text = fromStudent ? q.body : (q.reply ?? '');
   if (text.trim()) return text.replace(/\s+/g, ' ').slice(0, 80);
@@ -65,7 +68,7 @@ function groupByStudent(items: InboxQuestionDto[]): StudentChat[] {
       ({ ...q.student, items: [], open: 0, lastAt: q.createdAt, lastText: '', lastFromStudent: true } as StudentChat);
     c.items.push(q);
     if (!q.repliedAt) c.open += 1;
-    const replied = q.repliedAt && q.repliedAt > q.createdAt ? q.repliedAt : null;
+    const replied = isTeacherMsg(q) ? (q.repliedAt ?? q.createdAt) : q.repliedAt && q.repliedAt > q.createdAt ? q.repliedAt : null;
     const at = replied ?? q.createdAt;
     if (at >= c.lastAt) {
       c.lastAt = at;
@@ -126,7 +129,18 @@ export function TeacherChat() {
     const qs = q.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
   };
-  const current = active && active !== 'ai' ? chats.find((c) => c.id === active) ?? null : null;
+  const existing = active && active !== 'ai' ? chats.find((c) => c.id === active) ?? null : null;
+  // Talabalar ro'yxatidagi «Xabar» tugmasi: suhbat hali yo'q bo'lsa — bo'sh suhbat ochiladi.
+  const fresh = useQuery({
+    queryKey: ['questions', 'student', active],
+    queryFn: ({ signal }) => questionsApi.student(active as string, signal),
+    enabled: !!active && active !== 'ai' && !!data && !existing,
+  });
+  const current: StudentChat | null =
+    existing ??
+    (fresh.data
+      ? { ...fresh.data, items: [], open: 0, lastAt: new Date().toISOString(), lastText: '', lastFromStudent: false }
+      : null);
 
   return (
     <div className="flex h-[calc(100dvh-9.5rem)] min-h-[520px] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-sm">
@@ -225,6 +239,10 @@ export function TeacherChat() {
           <AiPane onBack={() => open(null)} />
         ) : current ? (
           <StudentPane chat={current} onBack={() => open(null)} />
+        ) : active && (isLoading || fresh.isLoading) ? (
+          <div className="flex flex-1 items-center justify-center text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
             <MessageSquarePlus className="h-10 w-10 text-primary/60" />
@@ -312,8 +330,13 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
 
   // Talaba almashganda yoki javob berilganda — keyingi javobsiz savol tanlanadi.
   useEffect(() => {
-    setTarget((t) => (t && chat.items.some((q) => q.id === t && !q.repliedAt) ? t : firstOpen));
-  }, [chat.id, chat.items, firstOpen]);
+    setTarget(firstOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat talaba almashganda
+  }, [chat.id]);
+  // Tanlangan savolga javob berilgach — keyingi javobsiz savol; ustoz «yangi xabar»ni tanlagan bo'lsa (null) — tegmaymiz.
+  useEffect(() => {
+    setTarget((t) => (t === null || chat.items.some((q) => q.id === t && !q.repliedAt) ? t : firstOpen));
+  }, [chat.items, firstOpen]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [chat.id, chat.items.length]);
@@ -321,11 +344,12 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
   const targetQ = chat.items.find((q) => q.id === target) ?? null;
 
   const send = async () => {
-    if (!target || !text.trim()) return;
+    if (!text.trim()) return;
     setBusy('send');
     setErr(null);
     try {
-      await questionsApi.reply(target, text.trim());
+      if (target) await questionsApi.reply(target, text.trim());
+      else await questionsApi.message(chat.id, text.trim());
       setText('');
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['questions', 'inbox'] }),
@@ -364,8 +388,14 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
       </PaneHeader>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-secondary/30 px-3 py-4 sm:px-5">
+        {chat.items.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            Bu talaba bilan hali yozishmagansiz. Xabaringiz talabaning «Ustozga savol» chatida chiqadi.
+          </p>
+        ) : null}
         {chat.items.map((q) => (
           <div key={q.id} className="space-y-3">
+            {isTeacherMsg(q) ? null : (
             <div className="flex justify-start">
               <div
                 className={cn(
@@ -393,6 +423,7 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
                 </div>
               </div>
             </div>
+            )}
             {q.reply ? (
               <div className="flex justify-end">
                 <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-primary-foreground shadow-sm">
@@ -412,18 +443,25 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
       </div>
 
       <footer className="border-t border-border p-3">
-        {targetQ ? (
-          <>
+        <>
+            {targetQ ? (
             <div className="mb-2 flex items-center gap-2 rounded-lg border-l-4 border-primary bg-primary/10 px-3 py-1.5 text-xs">
               <span className="min-w-0 flex-1 truncate text-muted-foreground">
                 Javob: <span className="text-foreground">{targetQ.body || targetQ.files[0]?.name || 'fayl'}</span>
               </span>
-              {chat.open > 1 ? (
-                <button type="button" onClick={() => setTarget(null)} aria-label="Bekor qilish" className="text-muted-foreground hover:text-foreground">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => setTarget(null)}
+                aria-label="Javobni bekor qilish — yangi xabar yozish"
+                title="Yangi xabar yozish"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
+            ) : chat.open > 0 ? (
+              <p className="mb-2 text-xs text-muted-foreground">Yangi xabar · savolga javob berish uchun uning ostidagi «Javob berish»ni bosing.</p>
+            ) : null}
             <div className="flex items-end gap-2">
               <textarea
                 value={text}
@@ -435,24 +473,19 @@ function StudentPane({ chat, onBack }: { chat: StudentChat; onBack: () => void }
                   }
                 }}
                 rows={2}
-                placeholder="Javobingizni yozing…"
+                placeholder={targetQ ? 'Javobingizni yozing…' : 'Xabar yozing…'}
                 className="min-h-[44px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
               />
-              <Button variant="outline" size="icon" title="AI javob qoralamasi" onClick={() => void draft()} disabled={!!busy}>
-                {busy === 'draft' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              </Button>
+              {targetQ ? (
+                <Button variant="outline" size="icon" title="AI javob qoralamasi" onClick={() => void draft()} disabled={!!busy}>
+                  {busy === 'draft' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                </Button>
+              ) : null}
               <Button size="icon" title="Yuborish" onClick={() => void send()} disabled={!!busy || !text.trim()}>
                 {busy === 'send' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
-          </>
-        ) : (
-          <p className="py-2 text-center text-xs text-muted-foreground">
-            {chat.open > 0
-              ? 'Javob beriladigan savolni tanlang («Javob berish»).'
-              : 'Barcha savollarga javob berilgan. Talaba yangi savol yozsa, shu yerda ko‘rinadi.'}
-          </p>
-        )}
+        </>
         {err ? <p className="mt-2 text-xs text-destructive">{err}</p> : null}
       </footer>
     </>

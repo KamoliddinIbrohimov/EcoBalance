@@ -1,9 +1,11 @@
 'use client';
 
 import { ROLE_LABELS_UZ, type AdminUserDto, type Role } from '@eco/shared';
-import { Pencil, UserX } from 'lucide-react';
+import { MessageCircle, Pencil, UserX } from 'lucide-react';
+import Link from 'next/link';
 
 import { Badge } from '@/shared/components/ui/badge';
+import { StudentStatsButton } from '@/features/stats/student-stats-dialog';
 import { Button } from '@/shared/components/ui/button';
 import { StatusDot } from '@/shared/components/ui/status-dot';
 import {
@@ -43,9 +45,13 @@ export function UsersTable({ users, isLoading, onEdit, onDeactivate }: UsersTabl
           users.map((user) => (
             <TableRow key={user.id}>
               <TableCell>
-                <div className="font-medium text-foreground">
-                  {user.firstName} {user.lastName}
-                </div>
+                {user.roles.includes('STUDENT') ? (
+                  <StudentStatsButton student={{ id: user.id, name: `${user.firstName} ${user.lastName}`, subtitle: user.email }} />
+                ) : (
+                  <div className="font-medium text-foreground">
+                    {user.firstName} {user.lastName}
+                  </div>
+                )}
                 <div className="text-xs text-muted-foreground">{user.email}</div>
               </TableCell>
               <TableCell>
@@ -65,6 +71,13 @@ export function UsersTable({ users, isLoading, onEdit, onDeactivate }: UsersTabl
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1.5">
+                  {user.roles.includes('STUDENT') ? (
+                    <Button variant="ghost" size="icon" asChild title="Xabar yozish" aria-label={`${user.firstName}ga xabar yozish`}>
+                      <Link href={`/chat?student=${user.id}`}>
+                        <MessageCircle className="h-4 w-4 text-primary" />
+                      </Link>
+                    </Button>
+                  ) : null}
                   <Button variant="ghost" size="icon" onClick={() => onEdit(user)} title="Tahrirlash">
                     <Pencil className="h-4 w-4" />
                   </Button>

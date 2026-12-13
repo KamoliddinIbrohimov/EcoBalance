@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { MarkdownEditor } from '@/features/learning/components/markdown-editor-lazy';
+import { TheoryFileImport } from '@/features/learning/components/theory-file-import';
 import { materialsApi } from '@/features/learning/api/materials-api';
 import { useCreateLesson, useUpdateLesson } from '@/features/learning/hooks/use-learning';
 import { MATERIALS_KEY, useMaterials, useRemoveMaterial } from '@/features/learning/hooks/use-materials';
@@ -249,6 +250,10 @@ export function LessonFormDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="lesson-theory">Nazariya (ma’ruza matni va rasmlar)</Label>
+            <TheoryFileImport
+              current={watch('theoryUz') ?? ''}
+              onApply={(md) => setValue('theoryUz', md, { shouldDirty: true })}
+            />
             <MarkdownEditor
               id="lesson-theory"
               images

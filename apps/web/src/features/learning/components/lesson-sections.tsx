@@ -18,7 +18,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { Markdown } from '@/features/assistant/markdown';
-import { assignmentAudience } from '@/features/assignments/api/assignments-api';
+import { assignmentAudience, assignmentsApi } from '@/features/assignments/api/assignments-api';
 import { AssignmentFormDialog } from '@/features/assignments/components/assignment-form-dialog';
 import { AssignmentSubmitDialog } from '@/features/assignments/components/assignment-submit-dialog';
 import { LessonFormDialog } from '@/features/learning/components/lesson-form-dialog';
@@ -223,6 +223,34 @@ function VideoSection({ lesson }: Props) {
 }
 
 /* ---------------- 3. Topshiriqlar ---------------- */
+
+/** Talaba: topshiriq holati (topshirildi / baholandi / qaytarildi) va mos tugma. */
+function MyTaskAction({ assignment, onOpen }: { assignment: AssignmentDto; onOpen: () => void }) {
+  const { data: mine, isLoading } = useQuery({
+    queryKey: ['assignments', assignment.id, 'my-submission'],
+    queryFn: () => assignmentsApi.mySubmission(assignment.id),
+    staleTime: 30_000,
+  });
+  if (isLoading) return <Button size="sm" disabled>Javob yuborish</Button>;
+  if (!mine) return <Button size="sm" onClick={onOpen}>Javob yuborish</Button>;
+  const graded = mine.status === 'GRADED';
+  const returned = mine.status === 'RETURNED';
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium',
+          graded ? 'bg-primary/15 text-primary' : returned ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-secondary text-foreground',
+        )}
+      >
+        {graded ? `Baholandi: ${mine.score ?? 0}/${assignment.maxScore}` : returned ? 'Qaytarildi' : 'Topshirildi ✓'}
+      </span>
+      <Button size="sm" variant={returned ? 'default' : 'outline'} onClick={onOpen}>
+        {graded ? 'Ko‘rish' : returned ? 'Qayta topshirish' : 'Javobni tahrirlash'}
+      </Button>
+    </div>
+  );
+}
 interface Paginated<T> {
   data: T[];
 }
@@ -337,11 +365,7 @@ function TasksSection({ lesson }: Props) {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  {canSubmit && a.kind === 'TASK' ? (
-                    <Button size="sm" onClick={() => setSubmitting(a)}>
-                      Javob yuborish
-                    </Button>
-                  ) : null}
+                  {canSubmit && a.kind === 'TASK' ? <MyTaskAction assignment={a} onOpen={() => setSubmitting(a)} /> : null}
                   {canSubmit && a.kind !== 'TASK' ? (
                     <Button size="sm" variant="outline" asChild>
                       <Link href="/assignments">Ochish</Link>

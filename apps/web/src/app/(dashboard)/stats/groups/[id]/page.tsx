@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
+import { StudentStatsButton } from '@/features/stats/student-stats-dialog';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
 import {
@@ -96,9 +97,9 @@ export default function GroupStudentsPage() {
             {data.map((r) => (
               <TableRow key={r.student.id}>
                 <TableCell>
-                  <div className="font-medium text-foreground">
-                    {r.student.firstName} {r.student.lastName}
-                  </div>
+                  <StudentStatsButton
+                    student={{ id: r.student.id, name: `${r.student.firstName} ${r.student.lastName}`, subtitle: r.student.email }}
+                  />
                   <div className="text-xs text-muted-foreground">{r.student.email}</div>
                 </TableCell>
                 <TableCell>
