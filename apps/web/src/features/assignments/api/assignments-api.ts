@@ -49,11 +49,14 @@ export const assignmentsApi = {
     return data.data;
   },
 
+  /**
+   * Bir vaqtda (bitta render'da) so'ralgan barcha topshiriqlar uchun bitta
+   * `/assignments/my-submissions` so'rovi ketadi — oldin har topshiriqqa alohida
+   * so'rov ketib, o'nlab parallel so'rov serverda navbatga tushardi (1,5 s+).
+   */
   async mySubmission(id: string): Promise<AssignmentSubmissionDto | null> {
-    const { data } = await apiClient.get<Envelope<AssignmentSubmissionDto | null>>(
-      `/assignments/${id}/my-submission`,
-    );
-    return data.data;
+    const all = await loadMySubmissions();
+    return all.get(id) ?? null;
   },
 
   async submissions(id: string): Promise<AssignmentSubmissionWithStudentDto[]> {
@@ -133,4 +136,20 @@ export function assignmentAudience(
 ): string | null {
   if (groupId === null) return ALL_GROUPS_LABEL;
   return groups?.find((g) => g.id === groupId)?.nameUz ?? null;
+}
+
+/** Parallel chaqiruvlarni bitta so'rovga birlashtiradi; javob kelgach keyingi chaqiruv yangisini oladi. */
+let mySubsInFlight: Promise<Map<string, AssignmentSubmissionDto>> | null = null;
+function loadMySubmissions(): Promise<Map<string, AssignmentSubmissionDto>> {
+  if (!mySubsInFlight) {
+    mySubsInFlight = (async () => {
+      // Shu render'dagi boshqa query'lar ham qo'shilib olsin.
+      await new Promise((r) => setTimeout(r, 10));
+      const { data } = await apiClient.get<Envelope<AssignmentSubmissionDto[]>>('/assignments/my-submissions');
+      return new Map(data.data.map((s) => [s.assignmentId, s]));
+    })().finally(() => {
+      mySubsInFlight = null;
+    });
+  }
+  return mySubsInFlight;
 }

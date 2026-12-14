@@ -3,12 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
-import { getRoleHomePath } from '@/shared/lib/role-path';
 import { useAuthStore } from '@/shared/stores/auth-store';
 
 /**
  * Dashboard ichidagi barcha sahifalar uchun client-side gate:
- *  1. `mustChangePassword=true` bo'lsa — faqat `/change-password` sahifasi ochiq.
+ *  1. `mustChangePassword=true` — majburiy emas, faqat yuqorida eslatma (PasswordNudge).
  *  2. STUDENT `/` yoki admin-only sahifalarga tushsa — o'z home sahifasiga.
  *  3. `/` (yangi bosh sahifa) barcha rollarga ochiq — rolga mos modullar ko'rsatiladi.
  *
@@ -37,16 +36,8 @@ export function RouteGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated || !user || !pathname) return;
 
-    // 1) Majburiy parol almashtirish
-    if (user.mustChangePassword && pathname !== '/change-password') {
-      router.replace('/change-password');
-      return;
-    }
-    if (!user.mustChangePassword && pathname === '/change-password') {
-      // Parol allaqachon almashtirilgan — profilga qaytar.
-      router.replace(getRoleHomePath(user.roles));
-      return;
-    }
+    // 1) Parol almashtirish majburiy emas — vaqtinchalik parol bilan kirganlarga
+    //    yuqorida eslatma (PasswordNudge) chiqadi, sahifa to'silmaydi.
 
     const isStudent = user.roles.includes('STUDENT') && !user.roles.includes('TEACHER');
 

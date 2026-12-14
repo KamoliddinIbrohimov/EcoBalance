@@ -495,6 +495,16 @@ describe('learning', () => {
       expect(a1.mark).toBe(p >= 86 ? 5 : p >= 71 ? 4 : p >= 56 ? 3 : 2);
       // boshqa o'qituvchi ham ko'radi (guruh statistikasi bilan bir xil qoida)
       await http.get(`/api/v1/stats/groups/${groupA}/gradebook`).set(as(teacherB)).expect(200);
+
+      // talabaning barcha javoblari bitta so'rovda; har biri :id/my-submission bilan bir xil
+      const all = await http.get('/api/v1/assignments/my-submissions').set(as(studentA1)).expect(200);
+      const mine = (all.body.data as Array<{ assignmentId: string; studentId: string; score: number | null }>).find((x) => x.assignmentId === task.id);
+      expect(mine).toMatchObject({ studentId: studentA1.id, score: 40 });
+      const one = await http.get(`/api/v1/assignments/${task.id}/my-submission`).set(as(studentA1)).expect(200);
+      expect(one.body.data).toEqual(mine);
+      expect((all.body.data as Array<{ studentId: string }>).every((x) => x.studentId === studentA1.id)).toBe(true);
+      const t = await http.get('/api/v1/assignments/my-submissions').set(as(teacherA)).expect(200);
+      expect(t.body.data).toEqual([]);
     });
 
     it('talaba overview va timeline — o‘zi yoki o‘qituvchi; boshqa talaba — yo‘q', async () => {

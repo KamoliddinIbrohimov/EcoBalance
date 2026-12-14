@@ -38,6 +38,18 @@ export class SubmissionsService {
     return row ? toSubmissionDto(row) : null;
   }
 
+  /**
+   * Talabaning barcha javoblari bitta so'rovda (har topshiriq uchun alohida
+   * `:id/my-submission` o'rniga — sahifada o'nlab parallel so'rov navbatga tushardi).
+   */
+  async allMine(actor: Actor) {
+    const rows = await this.prisma.assignmentSubmission.findMany({
+      where: { studentId: actor.id },
+      select: SUBMISSION_SELECT,
+    });
+    return rows.map(toSubmissionDto);
+  }
+
   async submitText(assignmentId: string, input: SubmitAssignmentInput, actor: Actor) {
     const textUz = input.textUz?.trim();
     if (!textUz) throw new BadRequestException('Matn kiritilmagan (fayl yuklash alohida endpointda)');

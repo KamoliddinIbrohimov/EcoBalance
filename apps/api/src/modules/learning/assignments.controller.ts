@@ -113,6 +113,12 @@ export class AssignmentsController {
     return this.submissions.start(id, actor);
   }
 
+  /** Talabaning barcha javoblari (topshiriqlar ro'yxati/mavzu sahifasi uchun bitta so'rov). */
+  @Get('my-submissions')
+  allMySubmissions(@CurrentActor() actor: Actor) {
+    return this.submissions.allMine(actor);
+  }
+
   /** Javob bo'lmasa `{data: null}`. */
   @Get(':id/my-submission')
   mySubmission(@Param('id', Uuid) id: string, @CurrentActor() actor: Actor) {

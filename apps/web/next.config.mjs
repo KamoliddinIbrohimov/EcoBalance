@@ -34,6 +34,9 @@ const nextConfig = {
   images: {
     // Optimallashtirilgan rasmlar 1 kun keshlanadi (standart 60 soniya).
     minimumCacheTTL: 86_400,
+    // 2048/3840 olib tashlandi: 4K/yuqori DPR ekranlarda fon rasmlari 3840px
+    // (~600 KB) bo'lib kelardi; 1920px ko'zga farqsiz, ~2 baravar yengil.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     remotePatterns: [
       { protocol: 'http', hostname: 'localhost' },
       { protocol: 'http', hostname: 'minio' },

@@ -6,7 +6,6 @@ import type { Role } from '@eco/shared';
 import { PrismaService } from '../../infra/prisma.service';
 import {
   type ActorRequest,
-  PASSWORD_CHANGE_KEY,
   PUBLIC_KEY,
   ROLES_KEY,
   primaryRole,
@@ -47,18 +46,13 @@ export class AuthGuard implements CanActivate {
         id: true,
         email: true,
         isActive: true,
-        mustChangePassword: true,
         roles: { select: { role: { select: { slug: true } } } },
       },
     });
     if (!user?.isActive) throw new UnauthorizedException('Foydalanuvchi faol emas');
 
-    if (
-      user.mustChangePassword &&
-      !this.reflector.getAllAndOverride<boolean>(PASSWORD_CHANGE_KEY, targets)
-    ) {
-      throw new ForbiddenException('Avval parolingizni almashtirishingiz kerak');
-    }
+    // Vaqtinchalik (ustoz bergan) parol bilan ham to'liq ishlaydi — almashtirish
+    // majburiy emas, web yuqorida eslatma ko'rsatadi (mustChangePassword).
 
     this.touch(user.id);
     const roles = user.roles.map((r) => r.role.slug as Role);

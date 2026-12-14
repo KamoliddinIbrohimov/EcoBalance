@@ -33,7 +33,7 @@ export const Public = () => SetMetadata(PUBLIC_KEY, true);
 /** Faqat shu rollarga ruxsat. Dekoratorsiz — har qanday kirgan foydalanuvchi. */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
-/** Vaqtinchalik parol bilan ham ochiq (parolni almashtirish oqimi uchun). */
+/** Eski belgi: vaqtinchalik parol endi hech narsani to'smaydi (faqat web eslatmasi). */
 export const AllowWithTempPassword = () => SetMetadata(PASSWORD_CHANGE_KEY, true);
 
 export type ActorRequest = Request & { actor?: Actor };

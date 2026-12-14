@@ -77,9 +77,8 @@ describe('auth', () => {
     const t = login.body.data.accessToken;
     expect(login.body.data.user.mustChangePassword).toBe(true);
 
-    const blocked = await http.get('/api/v1/users').set('Authorization', `Bearer ${t}`);
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.title).toBe('Avval parolingizni almashtirishingiz kerak');
+    // Almashtirish majburiy emas — vaqtinchalik parol bilan ham ishlaydi.
+    await http.get('/api/v1/users').set('Authorization', `Bearer ${t}`).expect(200);
     await http.get('/api/v1/auth/me').set('Authorization', `Bearer ${t}`).expect(200);
 
     // Web klient bu javobni o'ramsiz o'qiydi.
