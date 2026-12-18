@@ -3,7 +3,9 @@
  *   * REPLACE_DIR — "N-dars_Nom.mp4" fayllar: storageKey'i "-N-dars_Nom.mp4" bilan tugaydigan
  *     video material o'sha kalit ustiga qayta yoziladi, hajmi yangilanadi;
  *   * NEW_DIR — NEW_LESSONS ro'yxatidagi fayllar: ro'yxat oxiriga yangi mavzu + video materiali
- *     (shu nomdagi dars bor bo'lsa, qayta yaratilmaydi — faqat videosi almashtiriladi).
+ *     (shu nomdagi dars bor bo'lsa, qayta yaratilmaydi — videosi yo'q bo'lsa qo'shiladi, bor bo'lsa almashtiriladi).
+ *   * LESSONS_JSON — NEW_LESSONS o'rniga JSON fayl: [{ file, title, objective?, equipment?, theory?,
+ *     beforeTitle? }]. beforeTitle berilsa, yangi mavzu o'sha mavzudan oldinga qo'yiladi.
  *
  *   DATABASE_URL=... S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... \
  *   REPLACE_DIR=D:/holofan_videolar/dec7/fixed NEW_DIR=D:/holofan_videolar/dec7/new \
@@ -18,12 +20,24 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const NEW_LESSONS: Array<{ file: string; title: string }> = [
+type NewLesson = {
+  file: string;
+  title: string;
+  objective?: string;
+  equipment?: string;
+  theory?: string;
+  beforeTitle?: string;
+};
+
+const DEFAULT_LESSONS: NewLesson[] = [
   { file: 'Ozbekiston_tabiat_yodgorliklari.mp4', title: 'O‘zbekiston tabiat yodgorliklari' },
   { file: 'Ozbekistonning_ekologik_siyosati.mp4', title: 'O‘zbekistonning hozirgi ekologik siyosati' },
   { file: 'Ekologiyada_qollaniladigan_usullar.mp4', title: 'Ekologiyada qo‘llaniladigan usullar' },
   { file: 'Inson_va_tabiiy_landshaftlar.mp4', title: 'Inson va tabiiy landshaftlar' },
 ];
+const NEW_LESSONS: NewLesson[] = process.env.LESSONS_JSON
+  ? (JSON.parse(readFileSync(process.env.LESSONS_JSON, 'utf8')) as NewLesson[])
+  : DEFAULT_LESSONS;
 
 function env(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -69,7 +83,7 @@ async function main() {
       where: { roles: { some: { role: { slug: 'TEACHER' } } } },
       orderBy: { createdAt: 'asc' },
     });
-    for (const { file, title } of NEW_LESSONS) {
+    for (const { file, title, objective, equipment, theory, beforeTitle } of NEW_LESSONS) {
       const path = join(newDir, file);
       if (!existsSync(path)) {
         console.log(`? ${file}: fayl yo'q`);
@@ -78,10 +92,25 @@ async function main() {
       let lesson = await prisma.lesson.findFirst({ where: { titleUz: title, archivedAt: null } });
       if (!lesson) {
         const last = await prisma.lesson.aggregate({ _max: { orderIndex: true } });
+        let orderIndex = (last._max.orderIndex ?? -1) + 1;
+        const before = beforeTitle
+          ? await prisma.lesson.findFirst({ where: { titleUz: beforeTitle, archivedAt: null } })
+          : null;
+        if (before) {
+          // order_index unique: avval katta siljitib, keyin joyiga qaytariladi
+          orderIndex = before.orderIndex;
+          await prisma.$transaction([
+            prisma.$executeRaw`UPDATE lessons SET order_index = order_index + 1000 WHERE order_index >= ${orderIndex}`,
+            prisma.$executeRaw`UPDATE lessons SET order_index = order_index - 999 WHERE order_index >= ${orderIndex + 1000}`,
+          ]);
+        }
         lesson = await prisma.lesson.create({
           data: {
-            orderIndex: (last._max.orderIndex ?? -1) + 1,
+            orderIndex,
             titleUz: title,
+            objectiveUz: objective ?? null,
+            equipmentUz: equipment ?? null,
+            theoryUz: theory ?? null,
             isPublished: true,
           },
         });
